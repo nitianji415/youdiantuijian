@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=2">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>产品评分配置</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+      :root{--bg:#f2f7ff;--card:#fff;--muted:#6d6b67;--text:#1a1a18;--accent:#112A99;--border:#e7e4df;--shadow:0 18px 50px rgba(17,16,15,0.08);--radius:16px;--green:#1e8e3e;--red:#c0392b;}
+      *{box-sizing:border-box;}
+      body{margin:0;font-family:"Space Grotesk","Noto Sans SC",sans-serif;color:var(--text);background:var(--bg);}
+      .shell{max-width:1340px;margin:0 auto;padding:22px;}
+      .topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(255,255,255,.72);border-radius:20px;padding:12px 18px;box-shadow:var(--shadow);border:1px solid var(--border);position:sticky;top:12px;z-index:100;}
+      .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;color:var(--text);}
+      .brand-logo{height:38px;}
+      .topbar-links{margin-left:auto;display:flex;gap:7px;flex-wrap:wrap;}
+      .top-link{display:inline-flex;align-items:center;padding:7px 12px;border-radius:999px;text-decoration:none;color:#fff;font-size:12px;font-weight:700;border:1px solid rgba(17,42,153,.5);background:#112A99;}
+      .top-link.is-current{background:#fff;color:#112A99;}
+      .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-top:18px;}
+      h1{font-size:22px;margin:18px 0 4px;}
+      h2{font-size:16px;margin:0 0 12px;}
+      .muted{color:var(--muted);font-size:13px;}
+      .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;}
+      select,input[type=number],input[type=text]{font-family:inherit;border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:14px;background:#fff;}
+      input[type=number]{width:78px;}
+      .cta{border:none;border-radius:999px;padding:10px 18px;background:#112A99;color:#fff;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 8px 20px rgba(17,42,153,.24);}
+      .cta.green{background:#1f7a4d;box-shadow:0 8px 20px rgba(31,122,77,.24);}
+      .ghost{border:1px solid var(--border);border-radius:999px;padding:9px 16px;background:#fff;color:var(--accent);font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;}
+      .danger{color:var(--red);border:none;background:none;cursor:pointer;font-size:12px;}
+      table{width:100%;border-collapse:collapse;font-size:13px;}
+      th,td{padding:9px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;}
+      th:first-child,td:first-child,th.l,td.l{text-align:left;}
+      thead th{color:var(--muted);font-weight:600;font-size:12px;border-bottom:2px solid var(--border);}
+      .badge{display:inline-block;min-width:22px;text-align:center;padding:2px 8px;border-radius:999px;font-weight:700;font-size:12px;color:#fff;}
+      .lv-A{background:#1f7a4d;} .lv-B{background:#2f6fd1;} .lv-C{background:#d9892f;} .lv-D{background:#9aa0a6;}
+      .score{font-weight:700;font-size:15px;}
+      .src{display:inline-block;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:700;}
+      .src-auto{background:#eaf2ff;color:#112A99;} .src-manual{background:#fff3e0;color:#b5651d;}
+      .bk{font-size:11px;color:var(--muted);margin-top:2px;}
+      .banner{border-radius:12px;padding:10px 14px;margin-top:12px;font-weight:600;}
+      .banner.ok{background:#e7f6ec;color:#1e8e3e;} .banner.err{background:#fdecea;color:#c0392b;}
+      .grade-in{width:60px;text-align:center;}
+      .formula{background:#f6f8ff;border:1px dashed #c8d4f5;border-radius:12px;padding:10px 14px;font-size:13px;color:#33406b;}
+      td .mininput{width:64px;text-align:center;}
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="topbar">
+        <a class="brand" href="{{ url_for('index') }}"><img class="brand-logo" src="{{ url_for('static', filename='logo2.png') }}" alt="logo"></a>
+        <div class="topbar-links">
+          <a class="top-link" href="{{ url_for('index') }}">首页</a>
+          <a class="top-link" href="{{ url_for('admin_users_page') }}">系统配置</a>
+          <a class="top-link" href="{{ url_for('train_status') }}">模型训练</a>
+          <a class="top-link is-current" href="{{ url_for('admin.admin_scoring_page') }}">产品评分</a>
+          <a class="top-link" href="{{ url_for('logout') }}">退出登录</a>
+        </div>
+      </div>
+
+      <h1>产品评分配置（白盒）</h1>
+      <p class="muted">每个产品在其品类内由多个维度加权打分。综合分 = Σ(维度归一化分 × 权重) ÷ Σ权重，0–100 分。维度、权重、手动打分均可配置，评分依据完全透明，可直接用于订货取舍。</p>
+
+      {% if saved %}<div class="banner ok">已保存。</div>{% endif %}
+      {% if scoring_error %}<div class="banner err">{{ scoring_error }}</div>{% endif %}
+
+      <!-- 维度配置 -->
+      <div class="card">
+        <h2>打分维度与权重</h2>
+        <form method="post" action="{{ url_for('admin.admin_scoring_dimensions') }}">
+          <input type="hidden" name="store" value="{{ store_id }}"><input type="hidden" name="cat" value="{{ category }}">
+          <input type="hidden" name="action" value="save">
+          <table>
+            <thead><tr><th class="l">维度</th><th class="l">类型</th><th class="l">取数 / 刻度</th><th>方向</th><th>权重</th><th>启用</th><th>操作</th></tr></thead>
+            <tbody>
+              {% for d in dimensions %}
+              <tr>
+                <td class="l"><b>{{ d.display_name }}</b></td>
+                <td class="l"><span class="src {{ 'src-auto' if d.source=='auto' else 'src-manual' }}">{{ '自动' if d.source=='auto' else '手动' }}</span></td>
+                <td class="l muted">{{ d.metric_label if d.source=='auto' else ('刻度 %g–%g'|format(d.value_min, d.value_max)) }}</td>
+                <td>{{ '越高越好' if d.direction=='high' else '越低越好' }}</td>
+                <td><input type="number" step="0.1" min="0" name="weight_{{ d.dim_key }}" value="{{ '%g'|format(d.weight) }}"></td>
+                <td><input type="checkbox" name="enabled_{{ d.dim_key }}" {{ 'checked' if d.enabled else '' }}></td>
+                <td>{% if not d.is_builtin %}<button class="danger" type="submit" name="del_dim_key" value="{{ d.dim_key }}" formnovalidate>删除</button>{% else %}<span class="muted">内置</span>{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <div class="row" style="margin-top:14px;"><button class="cta" type="submit">保存权重 / 启用</button></div>
+        </form>
+
+        <form method="post" action="{{ url_for('admin.admin_scoring_dimensions') }}" style="margin-top:16px;border-top:1px dashed var(--border);padding-top:14px;">
+          <input type="hidden" name="store" value="{{ store_id }}"><input type="hidden" name="cat" value="{{ category }}">
+          <input type="hidden" name="action" value="add">
+          <div class="row">
+            <span class="muted">新增手动维度：</span>
+            <input type="text" name="new_name" placeholder="维度名称（如：保质期风险）" required style="width:200px;">
+            权重 <input type="number" step="0.1" min="0" name="new_weight" value="1.0">
+            方向 <select name="new_direction"><option value="high">越高越好</option><option value="low">越低越好</option></select>
+            刻度 <input type="number" name="new_min" value="1" style="width:60px;"> – <input type="number" name="new_max" value="5" style="width:60px;">
+            <button class="cta" type="submit">+ 添加维度</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 品类选择 -->
+      <div class="card">
+        <form method="get" action="{{ url_for('admin.admin_scoring_page') }}" class="row">
+          <span class="muted">门店</span>
+          <select name="store" onchange="this.form.submit()">
+            {% for s in stores %}<option value="{{ s }}" {{ 'selected' if s==store_id else '' }}>{{ s }}</option>{% endfor %}
+          </select>
+          <span class="muted">品类</span>
+          <select name="cat" onchange="this.form.submit()">
+            {% for c in categories %}<option value="{{ c }}" {{ 'selected' if c==category else '' }}>{{ c }}</option>{% endfor %}
+          </select>
+          <span class="muted">（综合分总权重 {{ result.total_weight or 0 }}）</span>
+        </form>
+        <div class="formula" style="margin-top:12px;">
+          说明：<b>自动维度</b>（复购率/占比/趋势/稳定度）在品类内做 0–100 归一化；<b>手动维度</b>（利润/偏好等）按你设定的刻度换算。
+          每行末尾的“评分依据”列出各维度归一化分及其加权贡献，<b>综合分越高 = 越值得保供 / 优先订货</b>。
+        </div>
+      </div>
+
+      <!-- 产品评分表 -->
+      <div class="card">
+        <h2>{{ category or '（无品类）' }} · 产品评分（{{ result.products|length }} 个）</h2>
+        <form method="post" action="{{ url_for('admin.admin_scoring_inputs') }}">
+          <input type="hidden" name="store" value="{{ store_id }}"><input type="hidden" name="cat" value="{{ category }}">
+          <table>
+            <thead>
+              <tr>
+                <th>排名</th><th class="l">商品</th>
+                <th>近28天销量</th><th>复购率</th><th>复购顾客</th><th>品类占比</th>
+                {% for d in dimensions if d.enabled and d.source=='manual' %}<th>{{ d.display_name }}<br><span class="muted">{{ '%g–%g'|format(d.value_min,d.value_max) }}</span></th>{% endfor %}
+                <th>综合分</th><th>等级</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in result.products %}
+              <tr>
+                <td>{{ p.rank }}</td>
+                <td class="l">
+                  <b>{{ p.product_name }}</b>
+                  <div class="bk">
+                    {% for d in dimensions if d.enabled %}{% set cell = p._dims.get(d.dim_key) %}{% if cell and cell.norm is not none %}{{ d.display_name }} {{ cell.norm }}×{{ '%g'|format(d.weight) }}{% if not loop.last %} · {% endif %}{% endif %}{% endfor %}
+                  </div>
+                </td>
+                <td>{{ '%.0f'|format(p.recent28_qty) }}</td>
+                <td>{{ '%.1f%%'|format(p.repurchase_rate*100) }}</td>
+                <td>{{ p.repurchase_customers }}</td>
+                <td>{{ '%.1f%%'|format(p.category_share*100) }}</td>
+                {% for d in dimensions if d.enabled and d.source=='manual' %}
+                {% set cell = p._dims.get(d.dim_key) %}
+                <td>
+                  <input type="hidden" name="pc[]" value="{{ p.product_code }}">
+                  <input type="hidden" name="dimk[]" value="{{ d.dim_key }}">
+                  <input class="mininput" type="number" step="0.5" min="{{ d.value_min }}" max="{{ d.value_max }}" name="val[]" value="{{ '%g'|format(cell.raw) if cell and cell.raw is not none else '' }}" placeholder="—">
+                </td>
+                {% endfor %}
+                <td><span class="score">{{ p.final_score }}</span></td>
+                <td><span class="badge lv-{{ p.score_level }}">{{ p.score_level }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% if result.products %}
+          <div class="row" style="margin-top:14px;">
+            <button class="cta green" type="submit">保存手动打分并重算综合分</button>
+            <span class="muted">手动维度留空 = 不参与该商品评分（按其余维度算）。</span>
+          </div>
+          {% else %}
+          <p class="muted">该品类暂无评级数据。请先在“模型训练”页点击“重新计算 SKU 等级”。</p>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </body>
+</html>

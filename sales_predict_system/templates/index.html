@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=2">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>销售预测系统</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <style>
+      :root {
+        --bg: #f2f7ff;
+        --card: #ffffff;
+        --muted: #6d6b67;
+        --text: #1a1a18;
+        --accent: #112A99;
+        --accent-2: #112A99;
+        --border: #e7e4df;
+        --shadow: 0 18px 50px rgba(17, 16, 15, 0.08);
+        --radius: 18px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+        color: var(--text);
+        background: #f2f7ff;
+      }
+      .shell { max-width: 1200px; margin: 0 auto; padding: 28px; }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        background: rgba(255, 255, 255, 0.72);
+        border-radius: 22px;
+        padding: 14px 20px;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(14px);
+        position: sticky;
+        top: 16px;
+        z-index: 100;
+      }
+      .topbar-left { min-width: 0; }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        text-decoration: none;
+        color: var(--text);
+      }
+      .brand-logo { height: 44px; width: auto; display: block; }
+      .topbar-links {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .top-user {
+        color: var(--muted);
+        font-size: 13px;
+        margin-right: 2px;
+      }
+      .top-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 12px;
+        border-radius: 999px;
+        text-decoration: none;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        border: 1px solid rgba(17, 42, 153, 0.5);
+        background: #112A99;
+        box-shadow: 0 8px 18px rgba(17, 42, 153, 0.22);
+        transition: background 0.15s, box-shadow 0.15s, transform 0.12s, color 0.15s;
+      }
+      .top-link:hover {
+        background: #1b3dc4;
+        box-shadow: 0 10px 24px rgba(17, 42, 153, 0.36);
+        transform: translateY(-1px);
+      }
+      .top-link:active { transform: translateY(0); }
+      .top-link.is-current {
+        background: #fff;
+        color: #112A99;
+        border-color: rgba(17, 42, 153, 0.18);
+        box-shadow: 0 2px 8px rgba(17, 42, 153, 0.1);
+      }
+      .top-link.is-current:hover {
+        background: #f0f4ff;
+        box-shadow: 0 4px 12px rgba(17, 42, 153, 0.14);
+        transform: none;
+      }
+      .grid {
+        display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; margin-top: 20px;
+      }
+      .card {
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        border-radius: var(--radius);
+        padding: 18px 20px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(16px);
+        position: relative;
+        overflow: hidden;
+      }
+      .card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: rgba(17, 42, 153, 0.06);
+        pointer-events: none;
+        opacity: 0.9;
+      }
+      .card > * { position: relative; z-index: 1; }
+      .muted { color: var(--muted); font-size: 13px; }
+      .js-plotly-plot .plotly .nsewdrag {
+        fill: rgba(17, 42, 153, 0.06) !important;
+      }
+      .row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+      .row-full { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 6px; }
+      .row-inline { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+      .ratio-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
+      .ratio-card { background: #f5f9ff; border-radius: 14px; padding: 12px; border: 1px solid #dce7f7; }
+      .ratio-card h4 { margin: 0 0 4px; font-size: 14px; }
+      .ratio-help { color: var(--muted); font-size: 12px; margin-top: 4px; }
+      label { display: block; margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
+      input, select {
+        width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
+        background: #f8fbff; font-family: inherit; font-size: 14px;
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+      input:focus, select:focus {
+        outline: none;
+        border-color: rgba(17, 42, 153, 0.55);
+        box-shadow: 0 0 0 3px rgba(17, 42, 153, 0.1);
+      }
+      .input-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+      .stepper { display: grid; gap: 8px; }
+      .step-btn {
+        min-width: 64px; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+        background: #fff; font-weight: 600; cursor: pointer; color: var(--text);
+        transition: background 0.12s, border-color 0.12s, transform 0.1s;
+      }
+      .step-btn:hover { background: #f0f4ff; border-color: rgba(17, 42, 153, 0.28); transform: translateY(-1px); }
+      .step-btn:active { transform: translateY(0); }
+      button {
+        padding: 10px 16px; border-radius: 999px; border: none; cursor: pointer;
+        background: #111; color: #fff; font-weight: 600;
+        transition: background 0.15s, box-shadow 0.15s, transform 0.12s;
+      }
+      button:hover { background: #2a2a2a; transform: translateY(-1px); }
+      button:active { transform: translateY(0); }
+      button:disabled {
+        background: #bbb; color: #666; cursor: not-allowed; transform: none;
+      }
+      .cta { background: var(--accent); color: #fff; }
+      .cta:hover { background: #1b3dc4; box-shadow: 0 8px 20px rgba(17, 42, 153, 0.32); }
+      .cta:active { box-shadow: none; }
+      .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+      .stat {
+        background: #f5f9ff; border-radius: 14px; padding: 12px; border: 1px solid #dce7f7;
+      }
+      .stat h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 500; }
+      .stat p { margin: 0; font-size: 18px; font-weight: 600; }
+      .status-banner {
+        margin-top: 12px;
+        border-radius: 14px;
+        padding: 12px 14px;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .status-banner.success {
+        background: #eef8ef;
+        border: 1px solid #cfe7d2;
+        color: #215c2e;
+      }
+      .status-banner.error {
+        background: #fff1f0;
+        border: 1px solid #f1c5c0;
+        color: #912d1f;
+      }
+      .sync-summary {
+        margin-top: 12px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .sync-card {
+        background: #f5f9ff;
+        border: 1px solid #dce7f7;
+        border-radius: 14px;
+        padding: 12px;
+      }
+      .sync-card h4 {
+        margin: 0 0 8px;
+        font-size: 14px;
+      }
+      .sync-list {
+        margin: 0;
+        padding-left: 18px;
+        max-height: 220px;
+        overflow: auto;
+      }
+      .sync-list li {
+        margin: 0 0 6px;
+        line-height: 1.5;
+      }
+      .sync-empty {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .data-card-grid {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr;
+        gap: 16px;
+        align-items: start;
+      }
+      .data-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        border: 1px solid #dce7f7;
+        background: #f5f9ff;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .upload-panel {
+        padding: 14px;
+        border-radius: 16px;
+        background: #f5f9ff;
+        border: 1px solid #dce7f7;
+      }
+      /* 数据新增：两个数据源各自成卡、各显数据范围与截止 */
+      .data-source-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        align-items: stretch;
+      }
+      @media (max-width: 760px) { .data-source-grid { grid-template-columns: 1fr; } }
+      .data-source {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 18px 20px;
+        border-radius: 16px;
+        background: #fff;
+        border: 1px solid #dce7f7;
+        box-shadow: 0 6px 18px rgba(17, 42, 153, 0.06);
+      }
+      .ds-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .ds-title { font-size: 15px; font-weight: 800; color: #16181f; letter-spacing: -0.01em; }
+      .ds-cutoff {
+        font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap;
+        background: #eef3ff; border: 1px solid #dce7f7; padding: 5px 11px; border-radius: 999px;
+        font-variant-numeric: tabular-nums;
+      }
+      .ds-cutoff.is-empty { color: var(--muted); background: #f4f5f8; }
+      .ds-range {
+        font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+        padding-bottom: 12px; border-bottom: 1px dashed rgba(17, 42, 153, 0.14);
+      }
+      .ds-range b { color: #16181f; font-weight: 700; }
+      .ds-note { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 2px 0 0; }
+      .data-source input[type="file"] {
+        width: 100%; background: #f7f9ff; border: 1px solid #dce7f7;
+        border-radius: 10px; padding: 9px 10px; font-size: 13px;
+      }
+      .upload-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-top: 12px;
+        flex-wrap: wrap;
+      }
+      .upload-actions input[type="file"] {
+        max-width: 100%;
+        background: #fff;
+      }
+      .ghost-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 12px;
+        border-radius: 999px;
+        text-decoration: none;
+        color: #112A99;
+        font-size: 12px;
+        font-weight: 700;
+        border: 1px solid rgba(17, 42, 153, 0.18);
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(17, 42, 153, 0.1);
+        transition: background 0.15s, box-shadow 0.15s, transform 0.12s;
+      }
+      .ghost-link:hover {
+        background: #f0f4ff;
+        box-shadow: 0 6px 14px rgba(17, 42, 153, 0.14);
+        transform: translateY(-1px);
+      }
+      .inline-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      .importance { margin-top: 16px; }
+      .importance-head { display: flex; align-items: center; justify-content: space-between; }
+      .importance-chart { height: 280px; }
+      .tooltip {
+        position: relative; display: inline-flex; align-items: center; gap: 6px;
+        padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border);
+        background: #fff; font-size: 12px; cursor: default;
+      }
+      .tooltip-panel {
+        position: absolute; right: 0; top: 36px; width: 320px; max-height: 280px; overflow: auto;
+        background: #fff; border: 1px solid var(--border); border-radius: 12px;
+        padding: 10px; box-shadow: var(--shadow); display: none; z-index: 10;
+      }
+      .tooltip:hover .tooltip-panel { display: block; }
+      .overlay {
+        position: fixed; inset: 0; background: rgba(245, 244, 242, 0.8);
+        display: flex; align-items: center; justify-content: center; z-index: 9999;
+        backdrop-filter: blur(2px);
+        opacity: 0; visibility: hidden; pointer-events: none;
+        transition: opacity 0.22s ease, visibility 0s 0.22s;
+      }
+      .overlay.active {
+        opacity: 1; visibility: visible; pointer-events: auto;
+        transition: opacity 0.22s ease;
+      }
+      .modal {
+        background: #fff; border: 1px solid var(--border); border-radius: 16px;
+        padding: 24px 28px; box-shadow: var(--shadow); text-align: center;
+        min-width: 240px;
+      }
+      .data-modal {
+        width: min(760px, calc(100vw - 32px));
+        text-align: left;
+        max-height: calc(100vh - 48px);
+        overflow: auto;
+      }
+      .modal-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .modal-head h2 { margin: 0 0 6px; }
+      .modal-close {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border-radius: 999px;
+        background: #f0f4ff;
+        color: #112A99;
+        border: 1px solid #dce7f7;
+        box-shadow: none;
+        font-size: 20px;
+        line-height: 1;
+        flex: 0 0 auto;
+      }
+      .modal-close:hover { background: #e6eeff; }
+      .spinner {
+        width: 32px; height: 32px; border: 3px solid #ddd; border-top-color: #112A99;
+        border-radius: 50%; margin: 0 auto 10px; animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (max-width: 980px) {
+        .grid { grid-template-columns: 1fr; }
+        .row { grid-template-columns: 1fr; }
+        .ratio-grid { grid-template-columns: 1fr; }
+        .data-card-grid { grid-template-columns: 1fr; }
+        .inline-actions { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="topbar">
+        <div class="topbar-left">
+          <a class="brand" href="{{ url_for('index') }}">
+            <img class="brand-logo" src="{{ url_for('static', filename='logo2.png') }}" alt="logo">
+          </a>
+        </div>
+        <div class="topbar-links">
+          {% if current_user %}
+            <span class="top-user">当前用户：{{ current_user }}</span>
+          {% endif %}
+          <a class="top-link is-current" href="{{ url_for('index') }}">首页</a>
+          {% if current_is_admin %}
+            <a class="top-link" href="{{ url_for('admin_users_page') }}">系统配置</a>
+          {% endif %}
+          <a class="top-link" href="{{ url_for('sku_predict_page') }}">SKU 预测</a>
+          <a class="top-link" href="{{ url_for('daily_report_page') }}">AI 店长</a>
+          <a class="top-link" href="{{ url_for('annotations_page') }}">异常记录</a>
+          <a class="top-link" href="{{ url_for('train_status') }}">训练进度</a>
+          {% if current_is_admin %}<a class="top-link" href="{{ url_for('admin.admin_scoring_page') }}">产品评分</a>{% endif %}
+          <a class="top-link" href="{{ url_for('logout') }}">退出登录</a>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2 style="margin:0 0 6px;">模型状态</h2>
+          <p class="muted">当前已加载的门店模型训练指标。门店预测引擎：{{ meta.store_prediction_engine | default('--') }}；品类预测引擎：{{ meta.category_prediction_engine | default('--') }}。</p>
+          {% if model_ready %}
+            <div class="stats">
+              <div class="stat">
+                <h3>训练时间</h3>
+                <p>{{ meta.trained_at }}</p>
+              </div>
+              <div class="stat">
+                <h3>MAE / RMSE</h3>
+                <p>{{ meta.metrics.mae | round(2) }} / {{ meta.metrics.rmse | round(2) }}</p>
+              </div>
+              <div class="stat">
+                <h3>R²</h3>
+                <p>{{ meta.metrics.r2 | round(4) }}</p>
+              </div>
+              <div class="stat">
+                <h3>WMAPE</h3>
+                <p>{{ ((meta.metrics.wmape | default(0)) * 100) | round(2) }}%</p>
+              </div>
+            </div>
+            {% if meta.importance_top %}
+              <div class="importance">
+                <div class="importance-head">
+                  <h3 style="margin:0;">特征重要性（前15项）</h3>
+                  {% if meta.importance_full %}
+                    <div class="tooltip">全部排名
+                      <div class="tooltip-panel">
+                        {% for item in meta.importance_full %}
+                          <div>{{ loop.index }}. {{ item.name }}：{{ item.value | round(4) }}</div>
+                        {% endfor %}
+                      </div>
+                    </div>
+                  {% endif %}
+                </div>
+                <div class="importance-chart" id="importance-chart"></div>
+              </div>
+            {% endif %}
+          {% else %}
+            <p>尚未训练模型，请前往训练页面启动训练。</p>
+          {% endif %}
+          <div class="inline-actions">
+            <a href="{{ url_for('train_status') }}" style="display:block;text-align:center;padding:11px;border-radius:999px;background:#112A99;color:#fff;font-weight:700;font-size:14px;text-decoration:none;box-shadow:0 8px 20px rgba(17,42,153,0.28);transition:background .15s,transform .12s;" onmouseover="this.style.background='#1b3dc4'" onmouseout="this.style.background='#112A99'">
+              前往训练页面
+            </a>
+            <button class="ghost-link" type="button" id="open-data-import" style="width:100%;padding:11px 16px;font-size:14px;">
+              数据新增
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin:0 0 6px;">门店销售预测</h2>
+          <p class="muted">选择预测日期，输入门店与前日销售额。</p>
+          {% if model_ready %}
+            <form method="post" action="{{ url_for('predict') }}" id="predict-form" onsubmit="document.getElementById('predict-overlay').classList.add('active');">
+              <div class="row-inline">
+                <div>
+                  <label>门店编号</label>
+                  {% if store_map is not none and store_map | length > 0 %}
+                    <select name="store_id" id="store-id-select" required>
+                      {% for _, row in store_map.iterrows() %}
+                        <option value="{{ row['门店编号'] }}">{{ row['门店编号'] }} - {{ row['门店'] }}</option>
+                      {% endfor %}
+                    </select>
+                  {% else %}
+                    <input type="text" name="store_id" placeholder="门店编号" required>
+                  {% endif %}
+                </div>
+                <div>
+                  <label>预测日期</label>
+                  <input type="date" name="predict_date" id="predict-date" required>
+                </div>
+              </div>
+              <div class="row-inline" style="margin-top:0;">
+                <div>
+                  <label>预测日节假日因素</label>
+                  <select name="tomorrow_holiday">
+                    <option value="">自动/普通日</option>
+                    {% for h in holiday_choices %}
+                      <option value="{{ h }}">{{ h }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div></div>
+              </div>
+              <div class="row-full">
+                <div>
+                  <label>前日销售额（预测日前一天，补足后）</label>
+                  <div class="input-row">
+                    <input type="number" step="0.01" name="today_sales" id="today-sales" placeholder="可留空，系统自动估算">
+                    <div class="stepper">
+                      <button class="step-btn" type="button" data-step="-250">-250</button>
+                      <button class="step-btn" type="button" data-step="250">+250</button>
+                    </div>
+                  </div>
+                  <div class="muted" style="margin-top:6px;">留空时自动使用 `0.6 × 上周同周几 + 0.4 × 近7天均值` 估算。</div>
+                </div>
+              </div>
+              <div style="margin-top: 14px;">
+                <button class="cta" type="submit">开始预测</button>
+              </div>
+            </form>
+          {% else %}
+            <p>请先完成训练。</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="overlay" id="data-import-overlay">
+      <div class="modal data-modal">
+        <div class="modal-head">
+          <div>
+            <h2>数据新增</h2>
+            <p class="muted" style="margin:0;">上传与目标表结构一致的 Excel，系统按整行去重增量追加。两类数据各自显示已有数据范围。</p>
+          </div>
+          <button class="modal-close" type="button" id="close-data-import" aria-label="关闭">×</button>
+        </div>
+        {% if import_done %}
+          <div class="status-banner success">
+            导入完成：已接收 {{ import_total_rows }} 条，本次写入 {{ import_inserted }} 条，因数据库已存在跳过 {{ import_existing }} 条。
+          </div>
+          <div class="sync-summary">
+            <div class="sync-card">
+              <h4>本次新增品类（{{ import_added_categories | length }}）</h4>
+              {% if import_added_categories %}
+                <ul class="sync-list">
+                  {% for name in import_added_categories %}
+                    <li>{{ name }}</li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="sync-empty">本次没有新增品类。</p>
+              {% endif %}
+            </div>
+            <div class="sync-card">
+              <h4>本次新增商品（{{ import_added_products | length }}）</h4>
+              {% if import_added_products %}
+                <ul class="sync-list">
+                  {% for item in import_added_products %}
+                    <li>{{ item.product_code }} · {{ item.product_name }}{% if item.category_name %} · {{ item.category_name }}{% endif %}</li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="sync-empty">本次没有新增商品。</p>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+        {% if import_error %}
+          <div class="status-banner error">{{ import_error }}</div>
+        {% endif %}
+        {% if pay_import_done %}
+          <div class="status-banner success">
+            支付记录导入完成：已接收 {{ pay_import_total }} 条，本次写入 {{ pay_import_inserted }} 条，已存在跳过 {{ pay_import_existing }} 条。复购率将在下次重算 SKU 等级时生效。
+          </div>
+        {% endif %}
+        {% if pay_import_error %}
+          <div class="status-banner error">支付记录导入失败：{{ pay_import_error }}</div>
+        {% endif %}
+        <div class="data-source-grid" style="margin-top:18px;">
+          <section class="data-source">
+            <div class="ds-head">
+              <span class="ds-title">订单明细</span>
+              <span class="ds-cutoff {{ '' if order_date_bounds.max_date_display else 'is-empty' }}">截止 {{ order_date_bounds.max_date_display or '暂无数据' }}</span>
+            </div>
+            <div class="ds-range">数据范围 <b>{{ order_date_bounds.min_date_display or '--' }}</b> → <b>{{ order_date_bounds.max_date_display or '--' }}</b></div>
+            {% if current_is_admin %}
+              <form method="post" action="{{ url_for('admin_orders_import') }}" enctype="multipart/form-data" id="data-import-form">
+                <input type="file" name="order_excel" accept=".xlsx" required>
+                <p class="ds-note">列顺序需与 `订单明细` 完全一致；已存在的整行自动跳过，导入后同步商品与品类。</p>
+                <div class="upload-actions">
+                  <a class="ghost-link" href="{{ url_for('auth.order_import_template') }}">下载模板</a>
+                  <button class="cta" type="submit">上传并增量追加</button>
+                </div>
+              </form>
+            {% else %}
+              <p class="ds-note">导入功能仅管理员可用，当前账号仅可查看数据范围。</p>
+            {% endif %}
+          </section>
+
+          <section class="data-source">
+            <div class="ds-head">
+              <span class="ds-title">支付记录</span>
+              <span class="ds-cutoff {{ '' if payment_date_bounds.max_date_display else 'is-empty' }}">截止 {{ payment_date_bounds.max_date_display or '暂无数据' }}</span>
+            </div>
+            <div class="ds-range">数据范围 <b>{{ payment_date_bounds.min_date_display or '--' }}</b> → <b>{{ payment_date_bounds.max_date_display or '--' }}</b></div>
+            {% if current_is_admin %}
+              <form method="post" action="{{ url_for('admin.admin_payments_import') }}" enctype="multipart/form-data" id="payment-import-form">
+                <input type="file" name="payment_excel" accept=".xlsx" required>
+                <p class="ds-note">列顺序需与 `支付记录` 一致（单据号、支付方式、支付结束时间、付款状态、结算日期、消费者用户标识）；用于计算商品复购率并参与 SKU 评级，已存在整行自动跳过。</p>
+                <div class="upload-actions">
+                  <a class="ghost-link" href="{{ url_for('auth.payment_import_template') }}">下载模板</a>
+                  <button class="cta" type="submit">上传支付记录</button>
+                </div>
+              </form>
+            {% else %}
+              <p class="ds-note">导入功能仅管理员可用，当前账号仅可查看数据范围。</p>
+            {% endif %}
+          </section>
+        </div>
+      </div>
+    </div>
+    <div class="overlay" id="predict-overlay">
+      <div class="modal">
+        <div class="spinner"></div>
+        <div>预测中，请耐心等待...</div>
+      </div>
+    </div>
+    <div class="overlay" id="data-import-loading-overlay">
+      <div class="modal">
+        <div class="spinner"></div>
+        <div>数据导入中，请耐心等待……</div>
+      </div>
+    </div>
+    <script>
+      const predictForm = document.getElementById("predict-form");
+      const predictOverlay = document.getElementById("predict-overlay");
+      const dataImportForm = document.getElementById("data-import-form");
+      const dataImportLoadingOverlay = document.getElementById("data-import-loading-overlay");
+      const dataImportOverlay = document.getElementById("data-import-overlay");
+      const openDataImportButton = document.getElementById("open-data-import");
+      const closeDataImportButton = document.getElementById("close-data-import");
+      function openDataImportModal() {
+        if (dataImportOverlay) dataImportOverlay.classList.add("active");
+      }
+      function closeDataImportModal() {
+        if (dataImportOverlay) dataImportOverlay.classList.remove("active");
+      }
+      if (openDataImportButton) {
+        openDataImportButton.addEventListener("click", openDataImportModal);
+      }
+      if (closeDataImportButton) {
+        closeDataImportButton.addEventListener("click", closeDataImportModal);
+      }
+      if (dataImportOverlay) {
+        dataImportOverlay.addEventListener("click", (event) => {
+          if (event.target === dataImportOverlay) closeDataImportModal();
+        });
+      }
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          closeDataImportModal();
+        }
+      });
+      if ({{ 1 if import_done or import_error or pay_import_done or pay_import_error else 0 }}) {
+        openDataImportModal();
+      }
+      if (predictForm && predictOverlay) {
+        predictForm.addEventListener("submit", () => {
+          predictOverlay.classList.add("active");
+        });
+      }
+      const paymentImportForm = document.getElementById("payment-import-form");
+      if (dataImportForm && dataImportLoadingOverlay) {
+        dataImportForm.addEventListener("submit", () => {
+          dataImportLoadingOverlay.classList.add("active");
+        });
+      }
+      if (paymentImportForm && dataImportLoadingOverlay) {
+        paymentImportForm.addEventListener("submit", () => {
+          dataImportLoadingOverlay.classList.add("active");
+        });
+      }
+      // 日期选择器默认明天
+      const predictDateInput = document.getElementById("predict-date");
+      if (predictDateInput && !predictDateInput.value) {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        predictDateInput.value = tomorrow.toISOString().slice(0, 10);
+      }
+
+      const salesInput = document.getElementById("today-sales");
+      document.querySelectorAll(".step-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!salesInput) return;
+          const step = Number(btn.dataset.step || 0);
+          const cur = Number(salesInput.value || 0);
+          salesInput.value = Math.max(0, cur + step);
+        });
+      });
+      const importanceData = {{ meta.importance_top | tojson }};
+      if (importanceData && importanceData.length && document.getElementById("importance-chart")) {
+        const names = importanceData.map((d) => d.name).reverse();
+        const values = importanceData.map((d) => d.value).reverse();
+        const trace = {
+          x: values,
+          y: names,
+          type: "bar",
+          orientation: "h",
+          marker: { color: "rgba(17, 42, 153, 0.78)", line: { color: "#112A99", width: 1 } },
+          hovertemplate: "%{y}<br>重要性 %{x:.4f}<extra></extra>"
+        };
+        const layout = {
+          margin: { l: 120, r: 20, t: 10, b: 30 },
+          xaxis: { title: "重要性" },
+          yaxis: { automargin: true },
+          paper_bgcolor: "rgba(0,0,0,0)",
+          plot_bgcolor: "rgba(0,0,0,0)",
+          font: { family: "Space Grotesk, Noto Sans SC, sans-serif", size: 11, color: "#222" }
+        };
+        Plotly.newPlot("importance-chart", [trace], layout, { displayModeBar: false, responsive: true });
+      }
+    </script>
+  </body>
+</html>

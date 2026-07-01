@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=2">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>系统登录</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --ink: #102844;
+        --muted: #5e7591;
+        --line: rgba(163, 197, 236, 0.78);
+        --glass-1: rgba(247, 251, 255, 0.74);
+        --glass-2: rgba(215, 229, 246, 0.34);
+        --primary: #112A99;
+        --primary-2: #112A99;
+        --chrome: #eef3f8;
+        --shadow: 0 24px 56px rgba(8, 26, 52, 0.18);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at left top, rgba(17, 42, 153, 0.98) 0, rgba(17, 42, 153, 0.98) 11rem, transparent 11.1rem),
+          radial-gradient(circle at 79% 4%, rgba(17, 42, 153, 0.98) 0, rgba(17, 42, 153, 0.98) 5.3rem, transparent 5.4rem),
+          radial-gradient(circle at 18% 42%, rgba(255, 255, 255, 0.92) 0, rgba(255, 255, 255, 0) 10rem),
+          radial-gradient(circle at 82% 40%, rgba(255, 255, 255, 0.9) 0, rgba(255, 255, 255, 0) 12rem),
+          linear-gradient(180deg, #fcfeff 0%, #eef3f8 34%, #dde5ee 58%, #d8e0e9 100%);
+        overflow: hidden;
+        position: relative;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background:
+          linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.72) 13%, rgba(255,255,255,0) 26%, rgba(255,255,255,0) 74%, rgba(255,255,255,0.72) 87%, rgba(255,255,255,0) 100%),
+          linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.36) 48%, rgba(163, 176, 192, 0.22) 100%);
+        mix-blend-mode: screen;
+        pointer-events: none;
+      }
+      body::after {
+        content: "";
+        position: fixed;
+        left: -8vw;
+        right: -8vw;
+        bottom: -16vh;
+        height: 34vh;
+        border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+        background:
+          radial-gradient(circle at 50% 0, rgba(255,255,255,0.3), transparent 45%),
+          linear-gradient(180deg, #112A99 0%, #112A99 100%);
+        box-shadow: 0 -18px 50px rgba(17, 42, 153, 0.22);
+        pointer-events: none;
+      }
+      .veil {
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 24px 5vw;
+        gap: 60px;
+        position: relative;
+        background:
+          linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.18) 35%, rgba(255, 255, 255, 0.12) 100%);
+      }
+      .veil::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(17, 42, 153, 0.08) 100%),
+          repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 180px);
+        pointer-events: none;
+      }
+      /* ── Hero copy (left side) ── */
+      .hero {
+        flex: 0 0 auto;
+        width: 480px;
+        position: relative;
+        z-index: 1;
+        padding-bottom: 60px;
+      }
+      .hero-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 12px 5px 8px;
+        border-radius: 999px;
+        background: rgba(17, 42, 153, 0.1);
+        border: 1px solid rgba(17, 42, 153, 0.2);
+        font-size: 12px;
+        font-weight: 700;
+        color: #112A99;
+        letter-spacing: 0.04em;
+        margin-bottom: 28px;
+      }
+      .hero-tag::before {
+        content: "";
+        width: 7px; height: 7px;
+        border-radius: 50%;
+        background: #112A99;
+        flex-shrink: 0;
+      }
+      .hero-title {
+        margin: 0 0 6px;
+        font-size: clamp(36px, 4.5vw, 56px);
+        font-weight: 700;
+        line-height: 1.15;
+        color: var(--ink);
+        letter-spacing: -0.02em;
+      }
+      .hero-title em {
+        font-style: normal;
+        color: #112A99;
+      }
+      .hero-sub {
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.75;
+        color: var(--muted);
+        padding-top: 4px;
+      }
+      .hero-top-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 20px;
+        margin-bottom: 24px;
+      }
+      .hero-top-row .hero-title {
+        margin: 0;
+        flex-shrink: 0;
+      }
+      .panel-wrap {
+        width: min(380px, calc(100vw - 48px));
+        flex-shrink: 0;
+        position: relative;
+        z-index: 1;
+      }
+      .panel {
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        background:
+          linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(238,244,251,0.78) 100%);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(16px);
+        padding: 22px 20px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+      }
+      .panel::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(135deg, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0.08) 32%, transparent 60%),
+          linear-gradient(180deg, rgba(17, 42, 153, 0.1), transparent 42%);
+        pointer-events: none;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 22px;
+        position: relative;
+        z-index: 1;
+      }
+      .brand-logo {
+        height: 52px;
+        width: auto;
+        display: block;
+      }
+      .brand-text {
+        font-size: 26px;
+        letter-spacing: 0.2em;
+        color: rgba(16, 40, 68, 0.88);
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      label {
+        display: block;
+        margin: 10px 0 5px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      input {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 11px 12px;
+        background: rgba(255, 255, 255, 0.88);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 14px;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+      input:focus {
+        outline: none;
+        border-color: rgba(17, 42, 153, 0.82);
+        box-shadow: 0 0 0 3px rgba(17, 42, 153, 0.14), inset 0 1px 0 rgba(255,255,255,0.8);
+      }
+      .msg {
+        margin-top: 10px;
+        border-radius: 10px;
+        padding: 9px 11px;
+        font-size: 13px;
+      }
+      .msg.error {
+        background: rgba(254, 234, 234, 0.74);
+        border: 1px solid rgba(240, 152, 152, 0.66);
+        color: #8a3030;
+      }
+      .msg.success {
+        background: rgba(222, 246, 235, 0.7);
+        border: 1px solid rgba(139, 220, 176, 0.7);
+        color: #1f6a46;
+      }
+      .cta {
+        margin-top: 14px;
+        width: 100%;
+        border: none;
+        border-radius: 999px;
+        padding: 11px 14px;
+        background: linear-gradient(135deg, #1b3dc4 0%, #112A99 55%, #0e2380 100%);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 14px 28px rgba(17, 42, 153, 0.28);
+        transition: box-shadow 0.15s, transform 0.12s, background 0.15s;
+      }
+      .cta:hover {
+        box-shadow: 0 18px 36px rgba(17, 42, 153, 0.38);
+        transform: translateY(-1px);
+        background: linear-gradient(135deg, #2145d4 0%, #1b3dc4 55%, #112A99 100%);
+      }
+      .cta:active {
+        transform: translateY(0);
+        box-shadow: 0 8px 16px rgba(17, 42, 153, 0.22);
+      }
+      .hint {
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--muted);
+        position: relative;
+        z-index: 1;
+      }
+      .foot {
+        margin-top: 14px;
+        font-size: 12px;
+        color: var(--muted);
+        position: relative;
+        z-index: 1;
+      }
+      /* ── Store photo carousel ── */
+      .store-section {
+        margin-top: 0;
+      }
+      .store-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: var(--muted);
+        text-transform: uppercase;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .store-label::before,
+      .store-label::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--line);
+      }
+      .store-carousel {
+        position: relative;
+        height: 340px;
+        overflow: hidden;
+      }
+      .sc-track {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+      .sc-card {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 320px;
+        height: 220px;
+        border-radius: 13px;
+        overflow: hidden;
+        box-shadow: 0 8px 28px rgba(8, 26, 52, 0.24);
+        transform: translateX(-50%) translateY(-50%);
+        transition:
+          transform 0.44s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+          filter 0.44s ease,
+          opacity 0.44s ease;
+        cursor: pointer;
+        will-change: transform, filter, opacity;
+      }
+      .sc-card.is-skeleton {
+        background: linear-gradient(110deg, #dde8f4 25%, #eaf1fa 50%, #dde8f4 75%);
+        background-size: 200% 100%;
+        animation: sc-shimmer 1.4s infinite;
+      }
+      @keyframes sc-shimmer {
+        0%   { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+      }
+      .sc-card.loaded {
+        background: none;
+        animation: none;
+      }
+      .sc-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        pointer-events: none;
+        user-select: none;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+      .sc-card img.visible {
+        opacity: 1;
+      }
+      .sc-btn {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 30px; height: 30px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(255, 255, 255, 0.84);
+        box-shadow: 0 2px 10px rgba(8, 26, 52, 0.18);
+        font-size: 18px;
+        color: var(--ink);
+        cursor: pointer;
+        z-index: 20;
+        display: flex; align-items: center; justify-content: center;
+        transition: background 0.15s, transform 0.12s;
+        backdrop-filter: blur(6px);
+        line-height: 1;
+      }
+      .sc-btn:hover {
+        background: rgba(255, 255, 255, 0.97);
+        transform: translateY(-50%) scale(1.1);
+      }
+      .sc-prev { left: 2px; }
+      .sc-next { right: 2px; }
+      .sc-dots {
+        display: flex;
+        justify-content: center;
+        gap: 5px;
+        margin-top: 10px;
+      }
+      .sc-dot {
+        width: 5px; height: 5px;
+        border-radius: 50%;
+        background: rgba(17, 42, 153, 0.2);
+        transition: background 0.2s, transform 0.2s;
+        cursor: pointer;
+      }
+      .sc-dot.active {
+        background: #112A99;
+        transform: scale(1.4);
+      }
+      @media (max-width: 980px) {
+        .veil {
+          justify-content: center;
+          padding: 16px;
+        }
+        .hero { display: none; }
+        .panel-wrap {
+          width: min(380px, calc(100vw - 32px));
+        }
+        body::after {
+          height: 24vh;
+          bottom: -10vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="veil">
+      <div class="hero">
+        <div class="hero-tag">数智化门店</div>
+        <div class="hero-top-row">
+          <h1 class="hero-title">数智驱动<br><em>精准备货</em></h1>
+          <p class="hero-sub">用 AI 重构鲜食供应链决策，让每一份食材恰到好处。基于历史销售、天气与节假日多维建模，帮助门店减少损耗，提升毛利。</p>
+        </div>
+
+        <!-- 门店实拍轮播 -->
+        <div class="store-section">
+          <div class="store-label">数智化门店</div>
+            <div class="store-carousel" id="storeCarousel">
+            <div class="sc-track" id="scTrack">
+              <div class="sc-card"><img loading="lazy" decoding="async" fetchpriority="low" data-src="{{ url_for('static', filename='photo1.png') }}" alt="门店实拍"></div>
+              <div class="sc-card"><img loading="lazy" decoding="async" fetchpriority="low" data-src="{{ url_for('static', filename='photo2.png') }}" alt="门店实拍"></div>
+              <div class="sc-card"><img loading="lazy" decoding="async" fetchpriority="low" data-src="{{ url_for('static', filename='photo3.png') }}" alt="门店实拍"></div>
+            </div>
+            <button class="sc-btn sc-prev" id="scPrev">&#8249;</button>
+            <button class="sc-btn sc-next" id="scNext">&#8250;</button>
+          </div>
+          <div class="sc-dots" id="scDots"></div>
+        </div>
+      </div>
+      <section class="panel-wrap">
+        <div class="panel">
+          <div class="brand">
+            <img class="brand-logo" src="{{ url_for('static', filename='logo1.png') }}" alt="logo">
+            <span class="brand-text">Wow Fresh</span>
+          </div>
+
+          <form method="post" action="{{ url_for('login_page') }}">
+            <input type="hidden" name="next" value="{{ next_path }}">
+
+            <label>账号</label>
+            <input type="text" name="username" placeholder="请输入账号" required>
+
+            <label>密码</label>
+            <input type="password" name="password" placeholder="请输入密码" required>
+
+            {% if error %}
+              <div class="msg error">{{ error }}</div>
+            {% endif %}
+
+            <button class="cta" type="submit">登录系统</button>
+          </form>
+
+          {% if bootstrap_admin_hint %}
+            <div class="hint">首次使用可先用 {{ default_admin_username }} / {{ default_admin_password }} 登录，登录后在“系统配置”中维护账号和系统参数。</div>
+          {% elif has_users %}
+            <div class="hint">系统会自动记住会话，普通账号由管理员统一创建。</div>
+          {% endif %}
+
+          <div class="foot">© 2026 YouDianTuiJian AI Analytic Platform</div>
+        </div>
+      </section>
+    </div>
+  <script>
+    (function () {
+      var carouselEl = document.getElementById('storeCarousel');
+      if (!carouselEl) return;
+
+      var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var isMobileLayout = window.matchMedia && window.matchMedia('(max-width: 980px)').matches;
+      if (isMobileLayout) return;
+
+      var track = document.getElementById('scTrack');
+      var dotsEl = document.getElementById('scDots');
+      if (!track || !dotsEl) return;
+
+      var cards = Array.from(track.querySelectorAll('.sc-card'));
+      if (!cards.length) return;
+      cards.forEach(function (card) { card.style.display = 'none'; });
+      var n = cards.length;
+      var current = 0;
+      var timer;
+      var spacing = 200; // px between card centers
+      var started = false;
+      var allowImageLoads = true;
+      var loadQueue = [];
+      var activeLoads = 0;
+      var maxConcurrentLoads = 1;
+
+      function enqueueImage(img, card) {
+        if (!allowImageLoads) return;
+        if (!img || !img.dataset || !img.dataset.src) return;
+        if (img.getAttribute('src')) return;
+        if (img.dataset.queued === '1') return;
+        img.dataset.queued = '1';
+        loadQueue.push({ img: img, card: card });
+        pumpQueue();
+      }
+
+      function pumpQueue() {
+        if (!allowImageLoads) return;
+        while (activeLoads < maxConcurrentLoads && loadQueue.length) {
+          var item = loadQueue.shift();
+          var img = item.img;
+          var card = item.card;
+          if (!img || !img.dataset || !img.dataset.src) continue;
+          if (img.getAttribute('src')) continue;
+          activeLoads += 1;
+
+          if (card) card.classList.add('is-skeleton');
+          try { img.fetchPriority = 'low'; } catch (e) {}
+
+          img.onload = function () {
+            if (card) {
+              card.classList.add('loaded');
+              card.classList.remove('is-skeleton');
+            }
+            img.classList.add('visible');
+            activeLoads -= 1;
+            pumpQueue();
+          };
+          img.onerror = function () {
+            if (card) {
+              card.classList.add('loaded');
+              card.classList.remove('is-skeleton');
+            }
+            activeLoads -= 1;
+            pumpQueue();
+          };
+          img.src = img.dataset.src;
+        }
+      }
+
+      // build dots
+      var dots = cards.map(function (_, i) {
+        var d = document.createElement('div');
+        d.className = 'sc-dot' + (i === 0 ? ' active' : '');
+        d.addEventListener('click', function () { goto(i); });
+        dotsEl.appendChild(d);
+        return d;
+      });
+
+      function goto(idx) {
+        current = ((idx % n) + n) % n;
+        render();
+        resetTimer();
+      }
+
+      function render() {
+        cards.forEach(function (card, i) {
+          var offset = ((i - current) % n + n) % n;
+          var norm = offset > n / 2 ? offset - n : offset;
+          var absN = Math.abs(norm);
+
+          if (absN > 2) {
+            card.style.display = 'none';
+            card.style.opacity = '0';
+            card.style.zIndex = '0';
+            card.style.pointerEvents = 'none';
+            card.classList.remove('is-skeleton');
+            return;
+          }
+
+          card.style.display = 'block';
+
+          // 懒加载：只在卡片即将显示时才真正加载图片
+          var img = card.querySelector('img');
+          if (img && img.dataset && img.dataset.src && !img.getAttribute('src')) {
+            enqueueImage(img, card);
+          }
+          if (!card.classList.contains('loaded') && img && img.dataset && img.dataset.src && !img.getAttribute('src')) {
+            card.classList.add('is-skeleton');
+          } else {
+            card.classList.remove('is-skeleton');
+          }
+
+          var scale = Math.pow(0.74, absN);
+          var x = norm * spacing;
+          var blur = absN * 2.5;
+          var brightness = 1 - absN * 0.18;
+
+          card.style.transform = 'translateX(calc(-50% + ' + x + 'px)) translateY(-50%) scale(' + scale + ')';
+          card.style.filter = blur > 0
+            ? 'blur(' + blur + 'px) brightness(' + brightness + ')'
+            : 'none';
+          card.style.opacity = String(1 - absN * 0.3);
+          card.style.zIndex = String(10 - absN);
+          card.style.pointerEvents = norm === 0 ? 'none' : 'auto';
+        });
+
+        dots.forEach(function (d, i) {
+          d.classList.toggle('active', i === current);
+        });
+      }
+
+      function resetTimer() {
+        clearInterval(timer);
+        if (reduceMotion) return;
+        if (document.hidden) return;
+        timer = setInterval(function () { goto(current + 1); }, 3500);
+      }
+
+      var prevBtn = document.getElementById('scPrev');
+      var nextBtn = document.getElementById('scNext');
+      if (prevBtn) prevBtn.addEventListener('click', function () { goto(current - 1); });
+      if (nextBtn) nextBtn.addEventListener('click', function () { goto(current + 1); });
+
+      cards.forEach(function (card, i) {
+        card.addEventListener('click', function () {
+          var offset = ((i - current) % n + n) % n;
+          var norm = offset > n / 2 ? offset - n : offset;
+          if (norm !== 0) goto(i);
+        });
+      });
+
+      function start() {
+        if (started) return;
+        if (loginForm && loginForm.contains(document.activeElement)) {
+          setTimeout(start, 800);
+          return;
+        }
+        started = true;
+        render();
+        resetTimer();
+      }
+
+      function stop() {
+        clearInterval(timer);
+      }
+
+      var loginForm = document.querySelector('form[action]');
+      if (loginForm) {
+        loginForm.addEventListener('submit', function () {
+          stop();
+          allowImageLoads = false;
+          loadQueue = [];
+        });
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) stop();
+        else resetTimer();
+      });
+
+      var idle = window.requestIdleCallback || function (cb) { return setTimeout(function () { cb({ timeRemaining: function () { return 0; } }); }, 200); };
+      setTimeout(function () { idle(start); }, 1500);
+    })();
+  </script>
+  </body>
+</html>

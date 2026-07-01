@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=2">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>异常记录</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --bg: #f2f7ff;
+        --card: #ffffff;
+        --muted: #6d6b67;
+        --text: #1a1a18;
+        --border: #e7e4df;
+        --shadow: 0 18px 50px rgba(17, 16, 15, 0.08);
+        --radius: 18px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+        color: var(--text);
+        background: var(--bg);
+      }
+      .shell { max-width: 1200px; margin: 0 auto; padding: 28px; }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        background: rgba(255, 255, 255, 0.72);
+        border-radius: 22px;
+        padding: 14px 20px;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(14px);
+        position: sticky;
+        top: 16px;
+        z-index: 100;
+      }
+      .topbar-left { min-width: 0; }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        text-decoration: none;
+        color: var(--text);
+      }
+      .brand-logo { height: 44px; width: auto; display: block; }
+      .topbar-links {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .top-user {
+        color: var(--muted);
+        font-size: 13px;
+        margin-right: 2px;
+      }
+      .top-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 12px;
+        border-radius: 999px;
+        text-decoration: none;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        border: 1px solid rgba(17, 42, 153, 0.5);
+        background: #112A99;
+        box-shadow: 0 8px 18px rgba(17, 42, 153, 0.22);
+        transition: background 0.15s, box-shadow 0.15s, transform 0.12s, color 0.15s;
+      }
+      .top-link:hover {
+        background: #1b3dc4;
+        box-shadow: 0 10px 24px rgba(17, 42, 153, 0.36);
+        transform: translateY(-1px);
+      }
+      .top-link:active { transform: translateY(0); }
+      .top-link.is-current {
+        background: #fff;
+        color: #112A99;
+        border-color: rgba(17, 42, 153, 0.18);
+        box-shadow: 0 2px 8px rgba(17, 42, 153, 0.1);
+      }
+      .top-link.is-current:hover {
+        background: #f0f4ff;
+        box-shadow: 0 4px 12px rgba(17, 42, 153, 0.14);
+        transform: none;
+      }
+      .grid { margin-top: 20px; display: grid; gap: 16px; }
+      .card {
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        border-radius: var(--radius);
+        padding: 18px 20px; box-shadow: var(--shadow);
+        backdrop-filter: blur(16px);
+      }
+      .muted { color: var(--muted); font-size: 13px; }
+      .filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      .input {
+        padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
+        background: #fff; font-family: inherit; font-size: 13px;
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+      .input:focus {
+        outline: none;
+        border-color: rgba(17, 42, 153, 0.55);
+        box-shadow: 0 0 0 3px rgba(17, 42, 153, 0.1);
+      }
+      .btn {
+        padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border);
+        background: #fff; cursor: pointer; font-weight: 600; font-family: inherit;
+        transition: background 0.12s, border-color 0.12s, transform 0.1s;
+      }
+      .btn:hover { background: #f0f4ff; border-color: rgba(17, 42, 153, 0.28); transform: translateY(-1px); }
+      .btn:active { transform: translateY(0); }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #eee; font-size: 14px; }
+      th {
+        font-size: 11px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-weight: 600;
+        border-bottom: 2px solid var(--border);
+      }
+      tbody tr { transition: background 0.12s; }
+      tbody tr:hover { background: rgba(17, 42, 153, 0.04); }
+      .tag {
+        display: inline-flex; padding: 2px 8px; border-radius: 999px;
+        background: #edf4ff; font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="topbar">
+        <div class="topbar-left">
+          <a class="brand" href="{{ url_for('index') }}">
+            <img class="brand-logo" src="{{ url_for('static', filename='logo2.png') }}" alt="logo">
+          </a>
+        </div>
+        <div class="topbar-links">
+          {% if current_user %}
+            <span class="top-user">当前用户：{{ current_user }}</span>
+          {% endif %}
+          <a class="top-link" href="{{ url_for('index') }}">首页</a>
+          {% if current_is_admin %}
+            <a class="top-link" href="{{ url_for('admin_users_page') }}">系统配置</a>
+          {% endif %}
+          <a class="top-link" href="{{ url_for('sku_predict_page') }}">SKU 预测</a>
+          <a class="top-link" href="{{ url_for('daily_report_page') }}">AI 店长</a>
+          <a class="top-link is-current" href="{{ url_for('annotations_page') }}">异常记录</a>
+          <a class="top-link" href="{{ url_for('train_status') }}">训练进度</a>
+          <a class="top-link" href="{{ url_for('logout') }}">退出登录</a>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <div>
+              <h2 style="margin:0 0 4px;">异常记录</h2>
+              <div class="muted">店员提交的误差原因（最多显示500条）</div>
+            </div>
+            <form method="get" class="filters">
+              <input class="input" type="text" name="store_id" placeholder="门店编号" value="{{ store_id }}">
+              <button class="btn" type="submit">筛选</button>
+              <a class="btn" href="{{ url_for('annotations_page') }}">清除</a>
+            </form>
+          </div>
+          {% if seed_error %}
+            <div class="muted" style="margin-top:8px; color:#c0392b;">操作失败，请检查管理员密码。</div>
+          {% endif %}
+          {% if seed_done %}
+            <div class="muted" style="margin-top:8px; color:#1e8e3e;">已生成示例记录。</div>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          {% if records and records|length %}
+            <table>
+              <thead>
+                <tr>
+                  <th>日期</th>
+                  <th>门店</th>
+                  <th>真实</th>
+                  <th>预测</th>
+                  <th>误差%</th>
+                  <th>原因</th>
+                  <th>备注</th>
+                  <th>提交时间</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in records %}
+                  <tr>
+                    <td>{{ r.sale_date }}</td>
+                    <td>{{ r.store_id }}</td>
+                    <td>{{ r.actual }}</td>
+                    <td>{{ r.pred }}</td>
+                    <td>{{ r.error_pct }}</td>
+                    <td><span class="tag">{{ r.reason }}</span></td>
+                    <td>{{ r.note }}</td>
+                    <td>{{ r.created_at }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <div class="muted">暂无记录。</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

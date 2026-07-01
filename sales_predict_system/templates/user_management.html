@@ -1,0 +1,1702 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=2">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>系统配置</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --bg: #f2f7ff;
+        --card: rgba(255,255,255,0.78);
+        --text: #1a1a18;
+        --muted: #6d6b67;
+        --accent: #112A99;
+        --border: #e7e4df;
+        --danger: #d64c4c;
+        --shadow: 0 18px 50px rgba(17, 16, 15, 0.08);
+        --radius: 18px;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: "Space Grotesk", "Noto Sans SC", sans-serif; background: var(--bg); color: var(--text); }
+      .shell { max-width: 1440px; margin: 0 auto; padding: 28px; }
+      .topbar, .card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(14px); }
+      .topbar { display: flex; align-items: center; gap: 16px; padding: 14px 20px; position: sticky; top: 16px; z-index: 100; }
+      .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 700; }
+      .brand-logo { height: 44px; }
+      .topbar-links { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .top-user { color: var(--muted); font-size: 13px; }
+      .top-link, .btn { display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px; border-radius: 999px; text-decoration: none; color: #fff; font-size: 12px; font-weight: 700; border: 1px solid rgba(17, 42, 153, 0.5); background: var(--accent); transition: background 0.15s, box-shadow 0.15s, transform 0.12s, color 0.15s; }
+      .top-link:hover, .btn:hover { background: #1b3dc4; box-shadow: 0 10px 24px rgba(17, 42, 153, 0.36); transform: translateY(-1px); }
+      .top-link:active, .btn:active { transform: translateY(0); }
+      .top-link.is-current {
+        background: #fff;
+        color: #112A99;
+        border-color: rgba(17, 42, 153, 0.18);
+        box-shadow: 0 2px 8px rgba(17, 42, 153, 0.1);
+      }
+      .top-link.is-current:hover { background: #f0f4ff; box-shadow: 0 4px 12px rgba(17, 42, 153, 0.14); transform: none; }
+      .page-stack { display: grid; gap: 14px; margin-top: 14px; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+      .card { padding: 18px 20px; }
+      .tabs-card {
+        padding: 8px;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .tab-btn {
+        appearance: none;
+        border: 1px solid rgba(17, 42, 153, 0.14);
+        background: rgba(255,255,255,0.7);
+        color: var(--text);
+        padding: 9px 13px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .tab-btn:hover {
+        background: rgba(17, 42, 153, 0.08);
+      }
+      .tab-btn.is-active {
+        background: var(--accent);
+        color: #fff;
+        border-color: rgba(17, 42, 153, 0.55);
+        box-shadow: 0 10px 24px rgba(17, 42, 153, 0.24);
+      }
+      .tab-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .panel {
+        display: none;
+      }
+      .panel.is-active { display: grid; gap: 14px; }
+      .panel-head {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .panel-title {
+        margin: 0;
+        font-size: 24px;
+        letter-spacing: -0.03em;
+      }
+      .panel-subtitle {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.6;
+        max-width: 52rem;
+      }
+      .loading-overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(242, 247, 255, 0.82);
+        backdrop-filter: blur(4px);
+        z-index: 9999;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 0.18s ease, visibility 0s linear 0.18s;
+      }
+      .loading-overlay.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity 0.18s ease;
+      }
+      .loading-box {
+        min-width: 180px;
+        padding: 18px 20px;
+        border-radius: 18px;
+        border: 1px solid rgba(17, 42, 153, 0.12);
+        background: rgba(255,255,255,0.92);
+        box-shadow: var(--shadow);
+        text-align: center;
+      }
+      .loading-spinner {
+        width: 28px;
+        height: 28px;
+        margin: 0 auto 10px;
+        border-radius: 50%;
+        border: 3px solid rgba(17, 42, 153, 0.14);
+        border-top-color: var(--accent);
+        animation: spin 0.9s linear infinite;
+      }
+      .loading-text {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      h2, h3 { margin: 0 0 8px; }
+      .muted { color: var(--muted); font-size: 13px; }
+      .msg { margin: 10px 0 0; border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+      .msg.error { background: rgba(254, 234, 234, 0.74); border: 1px solid rgba(240, 152, 152, 0.66); color: #8a3030; }
+      .msg.success { background: rgba(222, 246, 235, 0.7); border: 1px solid rgba(139, 220, 176, 0.7); color: #1f6a46; }
+      label { display: block; margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
+      input, textarea { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: #f8fbff; font-family: inherit; font-size: 14px; transition: border-color 0.15s, box-shadow 0.15s; }
+      input:focus, textarea:focus { outline: none; border-color: rgba(17, 42, 153, 0.55); box-shadow: 0 0 0 3px rgba(17, 42, 153, 0.1); }
+      textarea { min-height: 120px; resize: vertical; }
+      .prompt-box { min-height: 220px; font-size: 13px; line-height: 1.6; }
+      button { padding: 10px 16px; border-radius: 999px; border: none; cursor: pointer; background: #111; color: #fff; font-weight: 600; transition: background 0.15s, box-shadow 0.15s, transform 0.12s; }
+      button:hover { background: #2a2a2a; transform: translateY(-1px); }
+      button:active { transform: translateY(0); }
+      .cta { background: var(--accent); }
+      .cta:hover { background: #1b3dc4; box-shadow: 0 8px 20px rgba(17, 42, 153, 0.32); }
+      .danger { background: var(--danger); }
+      .danger:hover { background: #c13f3f; box-shadow: 0 6px 16px rgba(214, 76, 76, 0.3); }
+      table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+      th, td { text-align: left; padding: 12px 8px; border-bottom: 1px solid #ece8e2; font-size: 14px; }
+      thead th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; border-bottom: 2px solid var(--border); }
+      tbody tr { transition: background 0.12s; }
+      tbody tr:hover { background: rgba(17, 42, 153, 0.04); }
+      .role-badge { display: inline-flex; padding: 4px 10px; border-radius: 999px; background: rgba(17, 42, 153, 0.1); color: #112A99; font-size: 12px; font-weight: 700; }
+      .actions { display: flex; justify-content: flex-end; }
+      .inline-form { display: contents; }
+      .checkbox-cell { text-align: center; }
+      .input-code { min-width: 88px; }
+      .table-scroll { overflow: auto; max-height: 560px; margin-top: 14px; border-radius: 16px; }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+      }
+      .toolbar-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .toolbar-search {
+        width: min(320px, 100%);
+        margin: 0;
+      }
+      .toolbar-meta {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .btn-secondary {
+        background: #fff;
+        color: var(--accent);
+        border: 1px solid rgba(17, 42, 153, 0.18);
+        box-shadow: none;
+      }
+      .btn-secondary:hover {
+        background: rgba(17, 42, 153, 0.08);
+        box-shadow: none;
+      }
+      .pagination {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .pagination button {
+        min-width: 72px;
+      }
+      .pagination-status {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .product-table td {
+        vertical-align: middle;
+      }
+      .product-table th:nth-child(11),
+      .product-table th:nth-child(12),
+      .product-table th:nth-child(13),
+      .product-table th:nth-child(14),
+      .product-table td:nth-child(11),
+      .product-table td:nth-child(12),
+      .product-table td:nth-child(13),
+      .product-table td:nth-child(14) {
+        width: 72px;
+        min-width: 72px;
+        text-align: center;
+      }
+      .product-table th:nth-child(11),
+      .product-table th:nth-child(12),
+      .product-table th:nth-child(13),
+      .product-table th:nth-child(14) {
+        padding-left: 0;
+        padding-right: 0;
+      }
+      .product-table td:nth-child(11),
+      .product-table td:nth-child(12),
+      .product-table td:nth-child(13),
+      .product-table td:nth-child(14) {
+        padding-left: 0;
+        padding-right: 0;
+      }
+      .product-table-scroll {
+        max-height: none;
+      }
+      .product-name {
+        font-weight: 600;
+      }
+      .product-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        font-size: 13px;
+      }
+      .checkbox-cell input[type="checkbox"] {
+        width: 22px;
+        height: 22px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+      .row-toggle-label input[type="checkbox"] {
+        width: 22px;
+        height: 22px;
+        min-width: 22px;
+        min-height: 22px;
+        margin: 0;
+        accent-color: var(--accent);
+      }
+      .row-toggle-label {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        margin: 0 auto;
+      }
+      .section-stack { display: grid; gap: 18px; }
+      .top-link.is-disabled {
+        pointer-events: none;
+        cursor: default;
+      }
+      .template-layout {
+        display: grid;
+        gap: 18px;
+      }
+      .template-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .template-table-scroll {
+        overflow-x: visible;
+        overflow-y: visible;
+        max-height: none;
+      }
+      .template-table {
+        min-width: 0;
+        width: 100%;
+        table-layout: fixed;
+        margin-top: 0;
+      }
+      .template-table th,
+      .template-table td {
+        vertical-align: middle;
+      }
+      .template-table th:last-child,
+      .template-table td:last-child {
+        width: 150px;
+      }
+      .template-table td input[type="text"] {
+        min-width: 0;
+        font-size: 13px;
+        padding: 9px 10px;
+      }
+      .template-table td:first-child input[type="text"] {
+        min-width: 0;
+      }
+      .template-actions {
+        display: flex;
+        flex-direction: row;
+        gap: 8px;
+        align-items: center;
+        justify-content: flex-end;
+        min-width: 0;
+      }
+      .template-actions form {
+        margin: 0;
+      }
+      .category-table input[type="number"],
+      .category-table select {
+        width: 100%;
+        min-width: 96px;
+      }
+      .category-table .action-cell {
+        white-space: nowrap;
+      }
+      .template-modal {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: rgba(17, 22, 40, 0.32);
+        backdrop-filter: blur(6px);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 0.18s ease, visibility 0s linear 0.18s;
+        z-index: 1000;
+      }
+      .template-modal.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity 0.18s ease;
+      }
+      .template-modal-card {
+        width: min(760px, 100%);
+        max-height: calc(100vh - 48px);
+        overflow: auto;
+        position: relative;
+      }
+      .template-modal-close {
+        position: sticky;
+        top: 0;
+        margin-left: auto;
+        display: flex;
+        justify-content: flex-end;
+        background: transparent;
+        padding: 0;
+        z-index: 1;
+      }
+      .template-modal-close button {
+        min-width: 40px;
+        height: 40px;
+        padding: 0;
+        border-radius: 999px;
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+      @media (max-width: 980px) {
+        .grid { grid-template-columns: 1fr; }
+        .toolbar {
+          align-items: stretch;
+        }
+        .toolbar-group {
+          width: 100%;
+        }
+        .toolbar-search {
+          width: 100%;
+        }
+        .template-table th:last-child,
+        .template-table td:last-child {
+          width: 120px;
+        }
+        .template-actions {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .template-modal {
+          padding: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="loading-overlay is-active" id="loadingOverlay" aria-live="polite" aria-busy="true">
+      <div class="loading-box">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loadingText">加载中...</div>
+      </div>
+    </div>
+    <div class="shell">
+      <div class="topbar">
+        <a class="brand" href="{{ url_for('index') }}">
+          <img class="brand-logo" src="{{ url_for('static', filename='logo2.png') }}" alt="logo">
+        </a>
+        <div class="topbar-links">
+          {% if current_user %}
+            <span class="top-user">当前用户：{{ current_user }}</span>
+          {% endif %}
+          <a class="top-link" href="{{ url_for('index') }}">首页</a>
+          <a class="top-link is-current is-disabled" href="{{ url_for('admin_users_page') }}" aria-current="page">系统配置</a>
+          <a class="top-link" href="{{ url_for('admin.admin_holiday_config') }}">节假日配置</a>
+          <a class="top-link" href="{{ url_for('sku_predict_page') }}">SKU 预测</a>
+          <a class="top-link" href="{{ url_for('daily_report_page') }}">AI 店长</a>
+          <a class="top-link" href="{{ url_for('annotations_page') }}">异常记录</a>
+          <a class="top-link" href="{{ url_for('train_status') }}">训练进度</a>
+          <a class="top-link" href="{{ url_for('logout') }}">退出登录</a>
+        </div>
+      </div>
+
+      <div class="page-stack">
+        <div class="card tabs-card">
+          <div class="tabs" role="tablist" aria-label="系统配置分区">
+            <button class="tab-btn {% if not db_bootstrap %}is-active{% endif %}" type="button" data-tab-target="panel-users" {% if db_bootstrap %}disabled{% endif %}>用户与权限</button>
+            <button class="tab-btn" type="button" data-tab-target="panel-settings" {% if db_bootstrap %}disabled{% endif %}>系统设置</button>
+            <button class="tab-btn" type="button" data-tab-target="panel-stores" {% if db_bootstrap %}disabled{% endif %}>门店主数据</button>
+            <button class="tab-btn" type="button" data-tab-target="panel-products" {% if db_bootstrap %}disabled{% endif %}>商品主数据</button>
+            <button class="tab-btn" type="button" data-tab-target="panel-delivery-templates" {% if db_bootstrap %}disabled{% endif %}>配送模板</button>
+            <button class="tab-btn" type="button" data-tab-target="panel-categories" {% if db_bootstrap %}disabled{% endif %}>品类主数据</button>
+            <button class="tab-btn {% if db_bootstrap %}is-active{% endif %}" type="button" data-tab-target="panel-db">数据库</button>
+            <button class="tab-btn" type="button" data-tab-target="panel-holiday" {% if db_bootstrap %}disabled{% endif %}>节假日配置</button>
+          </div>
+        </div>
+
+        <section class="panel is-active" id="panel-users">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">用户与权限</h2>
+              <p class="panel-subtitle">账号管理单独放在一个面板里。左边看现有账号，右边直接建新用户，避免和主数据配置混在一起。</p>
+            </div>
+          </div>
+          <div class="grid">
+            <div class="card">
+              <h2>账号列表</h2>
+              <p class="muted">admin 为系统管理员账号，不能删除。</p>
+              {% if delete_error %}
+                <div class="msg error">{{ delete_error }}</div>
+              {% endif %}
+              {% if delete_done %}
+                <div class="msg success">账号已删除。</div>
+              {% endif %}
+              <table>
+                <thead>
+                  <tr>
+                    <th>账号</th>
+                    <th>角色</th>
+                    <th>创建时间</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for user in users %}
+                  <tr>
+                    <td>{{ user.username }}</td>
+                    <td>{% if user.is_admin %}<span class="role-badge">管理员</span>{% else %}普通用户{% endif %}</td>
+                    <td>{{ user.created_at }}</td>
+                    <td>
+                      <div class="actions">
+                        {% if not user.is_admin %}
+                        <form method="post" action="{{ url_for('admin_users_delete') }}" onsubmit="return confirm('确定删除该账号？');">
+                          <input type="hidden" name="username" value="{{ user.username }}">
+                          <button class="danger" type="submit">删除</button>
+                        </form>
+                        {% endif %}
+                      </div>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card">
+              <h2>新建用户</h2>
+              <p class="muted">新账号默认是普通用户。</p>
+              {% if create_error %}
+                <div class="msg error">{{ create_error }}</div>
+              {% endif %}
+              {% if create_done %}
+                <div class="msg success">账号创建成功。</div>
+              {% endif %}
+              <form method="post" action="{{ url_for('admin_users_create') }}">
+                <label>账号</label>
+                <input type="text" name="username" placeholder="请输入账号" required>
+                <label>密码</label>
+                <input type="password" name="password" placeholder="请输入密码" required>
+                <button class="cta" type="submit" style="margin-top: 14px;">创建用户</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-settings">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">系统设置</h2>
+              <p class="panel-subtitle">放管理员密码、DeepSeek API Key 和 AI 解读 Prompt，和主数据编辑分开，减少误操作。</p>
+            </div>
+          </div>
+          <div class="card">
+            <h2>系统配置</h2>
+            <p class="muted">这里配置训练/补数用的管理员密码、LLM 解读用的 DeepSeek API Key，以及 AI 预测解读 Prompt。</p>
+            {% if settings_error %}
+              <div class="msg error">{{ settings_error }}</div>
+            {% endif %}
+            {% if settings_done %}
+              <div class="msg success">配置已保存。</div>
+            {% endif %}
+            <form method="post" action="{{ url_for('admin_settings_update') }}">
+              <label>管理员密码</label>
+              <input type="text" name="admin_password" value="{{ admin_password }}" required>
+              <label>DeepSeek API Key</label>
+              <textarea name="deepseek_api_key" placeholder="未配置时，系统不会调用 LLM 解读。">{{ deepseek_api_key }}</textarea>
+              <label>AI 预测 Prompt</label>
+              <div class="muted">必须包含这 3 个占位符：{recent_days}、{recent_json}、{holiday_json}</div>
+              <textarea class="prompt-box" name="llm_prompt_template" placeholder="可使用 {recent_days}、{recent_json}、{holiday_json} 这 3 个占位符。">{{ llm_prompt_template }}</textarea>
+              <button class="cta" type="submit" style="margin-top: 14px;">保存配置</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-stores">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">门店主数据</h2>
+              <p class="panel-subtitle">统一管理门店编码、经纬度、训练开关、预测开关和关闭状态。后续天气同步会直接读取这里维护的门店坐标。</p>
+            </div>
+            <form method="post" action="{{ url_for('admin_stores_sync') }}">
+              <button class="cta" type="submit">同步新门店</button>
+            </form>
+          </div>
+          <div class="card">
+            {% if store_error %}
+              <div class="msg error">{{ store_error }}</div>
+            {% endif %}
+            {% if store_done %}
+              <div class="msg success">门店主数据已保存。</div>
+            {% endif %}
+            {% if store_sync_done %}
+              <div class="msg success">已同步最新门店列表。</div>
+            {% endif %}
+            <div class="table-scroll">
+              <table id="storeTable">
+                <thead>
+                  <tr>
+                    <th>门店名称</th>
+                    <th>门店编码</th>
+                    <th>经度</th>
+                    <th>纬度</th>
+                    <th>全选</th>
+                    <th>参与训练</th>
+                    <th>参与预测</th>
+                    <th>关闭状态</th>
+                    <th>更新时间</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for store in stores %}
+                  <tr>
+                    <form class="inline-form" method="post" action="{{ url_for('admin_stores_update') }}">
+                      <td>
+                        {{ store.store_name }}
+                        <input type="hidden" name="store_name" value="{{ store.store_name }}">
+                      </td>
+                      <td>
+                        <input class="input-code" type="text" name="store_code" value="{{ store.store_code }}" required>
+                      </td>
+                      <td>
+                        <input class="input-code" type="number" name="longitude" min="-180" max="180" step="0.000001" value="{{ '' if store.longitude is none else store.longitude }}">
+                      </td>
+                      <td>
+                        <input class="input-code" type="number" name="latitude" min="-90" max="90" step="0.000001" value="{{ '' if store.latitude is none else store.latitude }}">
+                      </td>
+                      <td class="checkbox-cell">
+                        <label class="row-toggle-label">
+                          <input type="checkbox" data-row-master="store">
+                        </label>
+                      </td>
+                      <td class="checkbox-cell">
+                        <input type="hidden" name="is_train_enabled" value="0">
+                        <input type="checkbox" name="is_train_enabled" value="1" data-row-slave="store" {% if store.is_train_enabled %}checked{% endif %}>
+                      </td>
+                      <td class="checkbox-cell">
+                        <input type="hidden" name="is_predict_enabled" value="0">
+                        <input type="checkbox" name="is_predict_enabled" value="1" data-row-slave="store" {% if store.is_predict_enabled %}checked{% endif %}>
+                      </td>
+                      <td class="checkbox-cell">
+                        <input type="hidden" name="is_closed" value="0">
+                        <input type="checkbox" name="is_closed" value="1" data-row-slave="store" {% if store.is_closed %}checked{% endif %}>
+                      </td>
+                      <td>{{ store.updated_at }}</td>
+                      <td>
+                        <div class="actions">
+                          <button class="cta" type="submit">保存</button>
+                        </div>
+                      </td>
+                    </form>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-products">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">商品主数据</h2>
+              <p class="panel-subtitle">支持搜索、分页和批量提交。商品主数据从订单表的商品条码同步，先筛选、勾选好要改的商品，再一次性保存。</p>
+            </div>
+            <div class="toolbar-group">
+              <button class="btn btn-secondary" type="button" id="productSyncButton">同步商品条码</button>
+              <button class="btn cta" type="button" id="productSaveButton">保存已修改项</button>
+            </div>
+          </div>
+          <div class="card">
+            <div id="productMessageArea">
+              {% if product_error %}
+                <div class="msg error">{{ product_error }}</div>
+              {% endif %}
+              {% if product_done %}
+                <div class="msg success">商品条码主数据已保存。</div>
+              {% endif %}
+              {% if product_sync_done %}
+                <div class="msg success">已同步最新商品条码列表。</div>
+              {% endif %}
+            </div>
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <input class="toolbar-search" type="search" id="productSearchInput" placeholder="搜索商品名称、商品条码、品类">
+                <div class="toolbar-meta" id="productSummaryText"></div>
+              </div>
+              <div class="pagination">
+                <button class="btn-secondary" type="button" id="productPrevButton">上一页</button>
+                <span class="pagination-status" id="productPageStatus"></span>
+                <button class="btn-secondary" type="button" id="productNextButton">下一页</button>
+              </div>
+            </div>
+            <div class="table-scroll product-table-scroll">
+              <table class="product-table">
+                <thead>
+                  <tr>
+                    <th>商品名称</th>
+                    <th>商品条码</th>
+                    <th>商品类别</th>
+                    <th>商品单价</th>
+                    <th>按箱规</th>
+                    <th>箱规</th>
+                    <th>安全库存</th>
+                    <th>当前库存</th>
+                    <th>提前下单</th>
+                    <th>配送模板</th>
+                    <th>全选</th>
+                    <th>参与训练</th>
+                    <th>参与预测</th>
+                    <th>参与评估</th>
+                    <th>更新时间</th>
+                  </tr>
+                </thead>
+                <tbody id="productTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-delivery-templates">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">配送模板</h2>
+              <p class="panel-subtitle">复杂配送规则统一做成模板。每个订货日填写本次订货需要覆盖的销售日，统一使用 `/` 分隔，例如：周六/周日/周一/周二。</p>
+            </div>
+            <div class="toolbar-group">
+              <button class="btn cta" type="button" id="openTemplateModalButton">新建模板</button>
+            </div>
+          </div>
+          <div class="template-layout">
+            <div class="card">
+              <div class="template-toolbar">
+                <div>
+                  <h2>已有模板</h2>
+                  <p class="muted">当前页面直接展示全部模板，右侧操作区固定保留，不再依赖横向滚动查看。</p>
+                </div>
+              </div>
+              {% if delivery_template_error %}
+                <div class="msg error">{{ delivery_template_error }}</div>
+              {% endif %}
+              {% if delivery_template_done %}
+                <div class="msg success">配送模板已保存。</div>
+              {% endif %}
+              <div class="table-scroll template-table-scroll">
+                <table class="template-table">
+                  <thead>
+                    <tr>
+                      <th>模板</th>
+                      <th>周一</th>
+                      <th>周二</th>
+                      <th>周三</th>
+                      <th>周四</th>
+                      <th>周五</th>
+                      <th>周六</th>
+                      <th>周日</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for tpl in delivery_templates %}
+                    <tr>
+                      <form class="inline-form" method="post" action="{{ url_for('admin.admin_delivery_templates_update') }}">
+                        <td>
+                          <input type="hidden" name="template_id" value="{{ tpl.id }}">
+                          <input type="text" name="template_name" value="{{ tpl.template_name }}" required>
+                        </td>
+                        {% for day in range(1, 8) %}
+                          <td><input type="text" name="rules_{{ day }}" value="{{ tpl.rules_display[day|string] }}" placeholder="留空"></td>
+                        {% endfor %}
+                        <td>
+                          <div class="template-actions">
+                            <button class="cta" type="submit">保存</button>
+                      </form>
+                            <form method="post" action="{{ url_for('admin.admin_delivery_templates_delete') }}" onsubmit="return confirm('确定删除该配送模板？');">
+                              <input type="hidden" name="template_id" value="{{ tpl.id }}">
+                              <button class="danger" type="submit">删除</button>
+                            </form>
+                          </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="template-modal {% if delivery_template_error %}is-open{% endif %}" id="templateModal" aria-hidden="{% if delivery_template_error %}false{% else %}true{% endif %}">
+            <div class="card template-modal-card">
+              <div class="template-modal-close">
+                <button class="btn-secondary" type="button" id="closeTemplateModalButton" aria-label="关闭新建模板弹窗">×</button>
+              </div>
+              <h2>新建模板</h2>
+              <p class="muted">按订货日填写本次订货需要覆盖的销售日，多个销售日请用 `/` 分隔。</p>
+              <form method="post" action="{{ url_for('admin.admin_delivery_templates_create') }}">
+                <label>模板名称</label>
+                <input type="text" name="template_name" placeholder="例如：一三五订货" required>
+                {% for day in range(1, 8) %}
+                  <label>周{{ "一二三四五六日"[day - 1] }}订货覆盖销售日</label>
+                  <input type="text" name="rules_{{ day }}" placeholder="例如：周三/周四">
+                {% endfor %}
+                <button class="cta" type="submit" style="margin-top: 14px;">创建模板</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-categories">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">品类主数据</h2>
+              <p class="panel-subtitle">品类除了训练、预测、评估开关，也维护默认订货与配送规则。新品自动同步时会继承这里的默认值，历史商品可按行执行整类对齐。</p>
+            </div>
+            <div class="toolbar-group">
+              <button class="btn btn-secondary" type="button" id="categorySyncButton">同步品类</button>
+              <button class="btn cta" type="button" id="categorySaveButton">保存已修改项</button>
+            </div>
+          </div>
+          <div class="card">
+            <div id="categoryMessageArea">
+              {% if category_error %}
+                <div class="msg error">{{ category_error }}</div>
+              {% endif %}
+              {% if category_done %}
+                <div class="msg success">品类主数据已保存。</div>
+              {% endif %}
+              {% if category_sync_done %}
+                <div class="msg success">已同步最新品类列表。</div>
+              {% endif %}
+            </div>
+            <div class="table-scroll">
+              <table id="categoryTable" class="category-table">
+                <thead>
+                  <tr>
+                    <th>品类</th>
+                    <th>全选</th>
+                    <th>参与训练</th>
+                    <th>参与预测</th>
+                    <th>参与评估</th>
+                    <th>按箱规</th>
+                    <th>箱规</th>
+                    <th>安全库存</th>
+                    <th>当前库存</th>
+                    <th>提前下单</th>
+                    <th>配送模板</th>
+                    <th>对齐商品</th>
+                    <th>更新时间</th>
+                  </tr>
+                </thead>
+                <tbody id="categoryTableBody">
+                  {% for category in categories %}
+                  <tr data-category-name="{{ category.category_name }}">
+                      <td>
+                        {{ category.category_name }}
+                      </td>
+                      <td class="checkbox-cell">
+                        <label class="row-toggle-label">
+                          <input type="checkbox" data-row-master="category">
+                        </label>
+                      </td>
+                      <td class="checkbox-cell">
+                        <input type="checkbox" data-category-field="is_train_enabled" data-row-slave="category" {% if category.is_train_enabled %}checked{% endif %}>
+                      </td>
+                      <td class="checkbox-cell">
+                        <input type="checkbox" data-category-field="is_predict_enabled" data-row-slave="category" {% if category.is_predict_enabled %}checked{% endif %}>
+                      </td>
+                      <td class="checkbox-cell">
+                        <input type="checkbox" data-category-field="is_eval_enabled" data-row-slave="category" {% if category.is_eval_enabled %}checked{% endif %}>
+                      </td>
+                      <td class="checkbox-cell">
+                        <input type="checkbox" data-category-field="must_order_by_case" {% if category.must_order_by_case %}checked{% endif %}>
+                      </td>
+                      <td>
+                        <input type="number" min="1" step="1" data-category-field="case_pack_size" value="{{ '%.0f'|format(category.case_pack_size or 1) }}">
+                      </td>
+                      <td>
+                        <input type="number" min="0" step="1" data-category-field="safety_stock" value="{{ '%.0f'|format(category.safety_stock or 0) }}">
+                      </td>
+                      <td>
+                        <input type="number" min="0" step="1" data-category-field="current_stock" value="{{ '%.0f'|format(category.current_stock or 0) }}">
+                      </td>
+                      <td>
+                        <select data-category-field="delivery_cycle_days">
+                          {% for day in range(1, 8) %}
+                            <option value="{{ day }}" {% if category.delivery_cycle_days == day %}selected{% endif %}>提前{{ day }}天下单</option>
+                          {% endfor %}
+                        </select>
+                      </td>
+                      <td>
+                        <select data-category-field="delivery_template_id">
+                          <option value="">默认周期</option>
+                          {% for tpl in delivery_templates %}
+                            <option value="{{ tpl.id }}" {% if category.delivery_template_id == tpl.id %}selected{% endif %}>{{ tpl.template_name }}</option>
+                          {% endfor %}
+                        </select>
+                      </td>
+                      <td class="action-cell">
+                        <button class="btn btn-secondary" type="button" data-category-align-button>规则对齐商品</button>
+                      </td>
+                      <td>{{ category.updated_at }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-db">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">数据库配置</h2>
+              <p class="panel-subtitle">环境迁移或换库时再操作这一页。和日常主数据编辑拆开，避免误改连接串。</p>
+            </div>
+          </div>
+          <div class="card">
+            <h2>数据库配置</h2>
+            <p class="muted">部署到其他环境时，可在这里修改数据库连接串。保存前会先测试连接，成功后立即切换当前进程的数据库连接。</p>
+            {% if db_bootstrap %}
+              <div class="msg error">当前数据库连接不可用，系统已跳过数据库依赖初始化。先在这里填入正确连接串并保存。</div>
+            {% endif %}
+            <div class="muted">当前来源：{% if database_source == "runtime_file" %}页面配置{% elif database_source == "env" %}环境变量{% else %}系统默认值{% endif %}</div>
+            {% if db_error %}
+              <div class="msg error">{{ db_error }}</div>
+            {% endif %}
+            {% if db_done %}
+              <div class="msg success">数据库连接已更新，当前进程已切换到新连接。</div>
+            {% endif %}
+            <form method="post" action="{{ url_for('admin_database_update') }}">
+              <label>DATABASE_URL</label>
+              <textarea name="database_url" placeholder="mysql+pymysql://user:password@host:3306/dbname?charset=utf8mb4">{{ database_url }}</textarea>
+              <button class="cta" type="submit" style="margin-top: 14px;">测试并保存数据库连接</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-holiday">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">节假日因素配置</h2>
+              <p class="panel-subtitle">管理 holiday_factor 表，配置每个特殊日期对应的因素类型，以及全局系数上下限。</p>
+            </div>
+          </div>
+
+          <!-- 系数上下限 -->
+          <div class="card">
+            <h3 style="margin:0 0 6px;">系数上下限</h3>
+            <p class="muted" style="margin:0 0 14px;">留空表示不限制，直接使用历史统计倍率。</p>
+            {% if holiday_settings_error %}
+              <div class="msg error">{{ holiday_settings_error }}</div>
+            {% endif %}
+            {% if holiday_settings_done %}
+              <div class="msg success">限制配置已保存。</div>
+            {% endif %}
+            <form method="post" action="{{ url_for('admin.admin_holiday_config_settings') }}?_from=users">
+              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;">
+                <div>
+                  <label>上涨最大系数（如 1.5 = 最多 +50%）</label>
+                  <input type="number" name="max_rise" step="0.01" min="1.01"
+                         value="{{ holiday_max_rise }}" placeholder="不限制（留空）">
+                  <div class="muted" style="font-size:12px;margin-top:4px;">超过此值时自动截断。例如设 1.30，则最多 +30%。</div>
+                </div>
+                <div>
+                  <label>回落最大系数（如 0.7 = 最多 -30%）</label>
+                  <input type="number" name="max_fall" step="0.01" min="0.01" max="0.99"
+                         value="{{ holiday_max_fall }}" placeholder="不限制（留空）">
+                  <div class="muted" style="font-size:12px;margin-top:4px;">低于此值时自动截断。例如设 0.80，则最多 -20%。</div>
+                </div>
+                <div>
+                  <label>节前追踪天数（默认 0 = 关闭）</label>
+                  <input type="number" name="pre_holiday_days" step="1" min="0" max="14"
+                         value="{{ holiday_pre_days }}" placeholder="默认 0（不追踪）">
+                  <div class="muted" style="font-size:12px;margin-top:4px;">节假日开始前，往前看几天算"节前效应"（用本店该节前几天的历史）。0=不追踪，最多 14 天。</div>
+                </div>
+                <div>
+                  <label>节后追踪天数（默认 3 天）</label>
+                  <input type="number" name="post_holiday_days" step="1" min="0" max="14"
+                         value="{{ holiday_post_days }}" placeholder="默认 3">
+                  <div class="muted" style="font-size:12px;margin-top:4px;">节假日结束后，往后看几天仍算"节后效应"。0=不追踪，最多 14 天。</div>
+                </div>
+              </div>
+              <button type="submit" class="cta" style="margin-top:14px;">保存限制</button>
+            </form>
+          </div>
+
+          <!-- 新增 / 编辑 -->
+          <div class="card">
+            <h3 style="margin:0 0 6px;">新增 / 修改节假日因素</h3>
+            <p class="muted" style="margin:0 0 14px;">选择日期和因素类型，已有该日期则覆盖，没有则新增。</p>
+            {% if holiday_upsert_error %}
+              <div class="msg error">{{ holiday_upsert_error }}</div>
+            {% endif %}
+            {% if holiday_upsert_done %}
+              <div class="msg success">节假日因素已保存。</div>
+            {% endif %}
+            <form method="post" action="{{ url_for('admin.admin_holiday_factor_upsert') }}?_from=users" style="display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;">
+              <div>
+                <label>日期</label>
+                <input type="date" name="date" id="hf-date-input" required>
+              </div>
+              <div>
+                <label>节假日因素</label>
+                <select name="label" required style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:#f8fbff;font-family:inherit;font-size:14px;appearance:none;">
+                  <option value="" disabled selected>请选择</option>
+                  {% for lbl in holiday_factor_labels %}
+                  <option value="{{ lbl }}">{{ lbl }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div>
+                <button type="submit" class="cta">保存</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- 当前记录表 -->
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:8px;">
+              <div>
+                <h3 style="margin:0;">当前节假日因素记录</h3>
+                <div class="muted" style="font-size:12px;margin-top:2px;">共 {{ holiday_factors|length }} 条</div>
+              </div>
+              <input type="text" id="hf-search" placeholder="搜索日期或因素…"
+                     style="width:200px;margin:0;padding:8px 12px;border-radius:12px;border:1px solid var(--border);font-size:13px;"
+                     oninput="hfFilter(this.value)">
+            </div>
+            {% if holiday_delete_error %}
+              <div class="msg error">{{ holiday_delete_error }}</div>
+            {% endif %}
+            {% if holiday_factors %}
+            <div class="table-scroll">
+              <table id="hf-table">
+                <thead>
+                  <tr>
+                    <th>日期</th>
+                    <th>节假日因素</th>
+                    <th style="text-align:right;">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in holiday_factors %}
+                  <tr>
+                    <td>{{ row.date }}</td>
+                    <td><span class="role-badge">{{ row.label }}</span></td>
+                    <td style="text-align:right;">
+                      <div style="display:flex;gap:8px;justify-content:flex-end;">
+                        <button type="button" class="cta" onclick="hfEdit('{{ row.date }}','{{ row.label }}')"
+                                style="padding:5px 12px;font-size:12px;">编辑</button>
+                        <form method="post" action="{{ url_for('admin.admin_holiday_factor_delete') }}?_from=users"
+                              onsubmit="return confirm('确认删除 {{ row.date }} 的节假日配置？')" style="display:contents;">
+                          <input type="hidden" name="date" value="{{ row.date }}">
+                          <button type="submit" class="danger" style="padding:5px 12px;font-size:12px;">删除</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+            <div style="text-align:center;padding:28px;color:var(--muted);font-size:13px;">暂无节假日因素配置，请在上方新增。</div>
+            {% endif %}
+          </div>
+        </section>
+
+      </div>
+    </div>
+    <script>
+      const loadingOverlay = document.getElementById("loadingOverlay");
+      const loadingText = document.getElementById("loadingText");
+
+      function showLoading(text = "加载中...") {
+        loadingText.textContent = text;
+        loadingOverlay.classList.add("is-active");
+      }
+
+      function hideLoading() {
+        loadingOverlay.classList.remove("is-active");
+      }
+
+      const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
+      const panels = Array.from(document.querySelectorAll(".panel"));
+
+      function activateTab(targetId) {
+        tabButtons.forEach((btn) => {
+          btn.classList.toggle("is-active", btn.dataset.tabTarget === targetId);
+        });
+        panels.forEach((panel) => {
+          panel.classList.toggle("is-active", panel.id === targetId);
+        });
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener("click", () => activateTab(btn.dataset.tabTarget));
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const dbBootstrapMode = {{ db_bootstrap | tojson }};
+      if (params.get("create_done") === "1" || params.get("create_error")) activateTab("panel-users");
+      if (params.get("delete_done") === "1" || params.get("delete_error")) activateTab("panel-users");
+      if (params.get("settings_done") === "1" || params.get("settings_error")) activateTab("panel-settings");
+      if (params.get("store_done") === "1" || params.get("store_error") || params.get("store_sync_done") === "1") activateTab("panel-stores");
+      if (params.get("product_done") === "1" || params.get("product_error") || params.get("product_sync_done") === "1") activateTab("panel-products");
+      if (params.get("delivery_template_done") === "1" || params.get("delivery_template_error")) activateTab("panel-delivery-templates");
+      if (params.get("category_done") === "1" || params.get("category_error") || params.get("category_sync_done") === "1") activateTab("panel-categories");
+      if (params.get("db_done") === "1" || params.get("db_error")) activateTab("panel-db");
+      if (dbBootstrapMode) activateTab("panel-db");
+      if (params.get("holiday_upsert_done") === "1" || params.get("holiday_upsert_error") ||
+          params.get("holiday_delete_done") === "1" || params.get("holiday_delete_error") ||
+          params.get("holiday_settings_done") === "1" || params.get("holiday_settings_error")) activateTab("panel-holiday");
+
+      function hfEdit(date, label) {
+        var input = document.getElementById("hf-date-input");
+        if (input) input.value = date;
+        var sel = document.querySelector('select[name="label"]');
+        if (sel) {
+          for (var i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].value === label) { sel.selectedIndex = i; break; }
+          }
+        }
+        activateTab("panel-holiday");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function hfFilter(q) {
+        q = q.trim().toLowerCase();
+        document.querySelectorAll("#hf-table tbody tr").forEach(function(row) {
+          row.style.display = (!q || row.textContent.toLowerCase().indexOf(q) !== -1) ? "" : "none";
+        });
+      }
+
+      document.querySelectorAll("form").forEach((form) => {
+        form.addEventListener("submit", () => {
+          showLoading("处理中...");
+        });
+      });
+
+      const productSearchInput = document.getElementById("productSearchInput");
+      const productTableBody = document.getElementById("productTableBody");
+      const productSummaryText = document.getElementById("productSummaryText");
+      const productPageStatus = document.getElementById("productPageStatus");
+      const productPrevButton = document.getElementById("productPrevButton");
+      const productNextButton = document.getElementById("productNextButton");
+      const productSyncButton = document.getElementById("productSyncButton");
+      const productSaveButton = document.getElementById("productSaveButton");
+      const productMessageArea = document.getElementById("productMessageArea");
+      const storeTable = document.getElementById("storeTable");
+      const categoryTable = document.getElementById("categoryTable");
+      const categoryTableBody = document.getElementById("categoryTableBody");
+      const categoryMessageArea = document.getElementById("categoryMessageArea");
+      const categorySyncButton = document.getElementById("categorySyncButton");
+      const categorySaveButton = document.getElementById("categorySaveButton");
+      const templateModal = document.getElementById("templateModal");
+      const openTemplateModalButton = document.getElementById("openTemplateModalButton");
+      const closeTemplateModalButton = document.getElementById("closeTemplateModalButton");
+      const deliveryTemplates = {{ delivery_templates | tojson }};
+      const productPageSize = 20;
+      let productPage = 1;
+      let products = {{ products | tojson }};
+      let categories = {{ categories | tojson }};
+      const productEdits = new Map();
+      const categoryEdits = new Map();
+      const disabledCategoryNames = new Set(
+        categories
+          .filter((item) => !item.is_train_enabled && !item.is_predict_enabled && !item.is_eval_enabled)
+          .map((item) => String(item.category_name || "").trim())
+          .filter(Boolean)
+      );
+
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;");
+      }
+
+      function normalizeRuleValue(field, rawValue) {
+        if (field === "must_order_by_case") {
+          return !!rawValue;
+        }
+        if (field === "delivery_template_id") {
+          const raw = Number(rawValue || 0);
+          return raw > 0 ? Math.round(raw) : null;
+        }
+        if (field === "delivery_cycle_days") {
+          const raw = Number(rawValue || 1);
+          return Math.min(7, Math.max(1, Math.round(raw || 1)));
+        }
+        if (field === "case_pack_size") {
+          const raw = Number(rawValue || 1);
+          return Math.max(1, Math.round(raw || 1));
+        }
+        if (field === "safety_stock" || field === "current_stock") {
+          const raw = Number(rawValue || 0);
+          return Math.max(0, Math.round(raw || 0));
+        }
+        return rawValue;
+      }
+
+      function readCategoryFieldValue(input, field) {
+        if (input instanceof HTMLInputElement && input.type === "checkbox") {
+          return normalizeRuleValue(field, input.checked);
+        }
+        return normalizeRuleValue(field, input.value);
+      }
+
+      function getProductByCode(code) {
+        return products.find((item) => item.product_code === code);
+      }
+
+      function getMergedProduct(product) {
+        const draft = productEdits.get(product.product_code);
+        return draft ? { ...product, ...draft } : product;
+      }
+
+      function getFilteredProducts() {
+        const keyword = productSearchInput.value.trim().toLowerCase();
+        const visibleProducts = products
+          .filter((item) => !disabledCategoryNames.has(String(item.category_name || "").trim()))
+          .map((item) => ({
+            ...getMergedProduct(item),
+            _sortUnchecked: !item.is_train_enabled && !item.is_predict_enabled && !item.is_eval_enabled,
+          }))
+          .sort((left, right) => {
+            if (left._sortUnchecked !== right._sortUnchecked) {
+              return left._sortUnchecked ? 1 : -1;
+            }
+            return 0;
+          });
+        if (!keyword) return visibleProducts;
+        return visibleProducts.filter((item) => {
+          const text = [item.product_name, item.product_code, item.category_name].join(" ").toLowerCase();
+          return text.includes(keyword);
+        });
+      }
+
+      function setProductMessage(type, text) {
+        productMessageArea.innerHTML = `<div class="msg ${type}">${escapeHtml(text)}</div>`;
+      }
+
+      function setCategoryMessage(type, text) {
+        categoryMessageArea.innerHTML = `<div class="msg ${type}">${escapeHtml(text)}</div>`;
+      }
+
+      function setTemplateModalOpen(isOpen) {
+        if (!templateModal) return;
+        templateModal.classList.toggle("is-open", !!isOpen);
+        templateModal.setAttribute("aria-hidden", isOpen ? "false" : "true");
+      }
+
+      function syncRowMaster(row, masterSelector, slaveSelector) {
+        if (!row) return;
+        const master = row.querySelector(masterSelector);
+        const slaves = Array.from(row.querySelectorAll(slaveSelector));
+        if (!master || !slaves.length) return;
+        const checkedCount = slaves.filter((box) => box.checked).length;
+        master.checked = checkedCount === slaves.length;
+        master.indeterminate = checkedCount > 0 && checkedCount < slaves.length;
+      }
+
+      function getRowForToggle(input, rowSelector) {
+        if (!(input instanceof Element)) return null;
+        const directRow = input.closest("tr");
+        if (directRow && (!rowSelector || directRow.matches(rowSelector))) {
+          return directRow;
+        }
+        if (!rowSelector) return directRow;
+        return input.closest(rowSelector);
+      }
+
+      function bindRowMaster(container, rowSelector, masterSelector, slaveSelector, onRowMasterToggle) {
+        if (!container) return;
+        Array.from(container.querySelectorAll(rowSelector)).forEach((row) => {
+          syncRowMaster(row, masterSelector, slaveSelector);
+        });
+        if (container.dataset.rowMasterBound === "1") return;
+        container.dataset.rowMasterBound = "1";
+        container.addEventListener("change", (event) => {
+          const input = event.target;
+          if (!(input instanceof HTMLInputElement) || input.type !== "checkbox") return;
+          const row = getRowForToggle(input, rowSelector);
+          if (!row) return;
+          if (input.matches(masterSelector)) {
+            row.querySelectorAll(slaveSelector).forEach((box) => {
+              box.checked = input.checked;
+            });
+            syncRowMaster(row, masterSelector, slaveSelector);
+            if (typeof onRowMasterToggle === "function") {
+              onRowMasterToggle(row);
+            }
+            return;
+          }
+          if (input.matches(slaveSelector)) {
+            syncRowMaster(row, masterSelector, slaveSelector);
+          }
+        });
+      }
+
+      function renderProducts() {
+        const filteredProducts = getFilteredProducts();
+        const totalPages = Math.max(1, Math.ceil(filteredProducts.length / productPageSize));
+        if (productPage > totalPages) productPage = totalPages;
+        const startIndex = (productPage - 1) * productPageSize;
+        const visibleProducts = filteredProducts.slice(startIndex, startIndex + productPageSize);
+
+        if (visibleProducts.length === 0) {
+          productTableBody.innerHTML = `
+            <tr>
+              <td colspan="15" class="muted">没有匹配的商品数据。已在品类主数据中整类停用的商品不会显示在这里。</td>
+            </tr>
+          `;
+        } else {
+          productTableBody.innerHTML = visibleProducts.map((item) => `
+            <tr data-product-code="${escapeHtml(item.product_code)}">
+              <td class="product-name">${escapeHtml(item.product_name)}</td>
+              <td class="product-code">${escapeHtml(item.product_code)}</td>
+              <td>${escapeHtml(item.category_name)}</td>
+              <td>${Number(item.unit_price || 0).toFixed(2)}</td>
+              <td class="checkbox-cell"><input type="checkbox" data-product-field="must_order_by_case" ${item.must_order_by_case ? "checked" : ""}></td>
+              <td><input type="number" min="1" step="1" data-product-field="case_pack_size" value="${Number(item.case_pack_size || 1).toFixed(0)}" style="width:84px;"></td>
+              <td><input type="number" min="0" step="1" data-product-field="safety_stock" value="${Number(item.safety_stock || 0).toFixed(0)}" style="width:88px;"></td>
+              <td><input type="number" min="0" step="1" data-product-field="current_stock" value="${Number(item.current_stock || 0).toFixed(0)}" style="width:88px;"></td>
+              <td>
+                <select data-product-field="delivery_cycle_days" style="width:108px;">
+                  <option value="1" ${Number(item.delivery_cycle_days || 1) === 1 ? "selected" : ""}>提前1天下单</option>
+                  <option value="2" ${Number(item.delivery_cycle_days || 1) === 2 ? "selected" : ""}>提前2天下单</option>
+                  <option value="3" ${Number(item.delivery_cycle_days || 1) === 3 ? "selected" : ""}>提前3天下单</option>
+                  <option value="4" ${Number(item.delivery_cycle_days || 1) === 4 ? "selected" : ""}>提前4天下单</option>
+                  <option value="5" ${Number(item.delivery_cycle_days || 1) === 5 ? "selected" : ""}>提前5天下单</option>
+                  <option value="6" ${Number(item.delivery_cycle_days || 1) === 6 ? "selected" : ""}>提前6天下单</option>
+                  <option value="7" ${Number(item.delivery_cycle_days || 1) === 7 ? "selected" : ""}>提前7天下单</option>
+                </select>
+              </td>
+              <td>
+                <select data-product-field="delivery_template_id" style="width:148px;">
+                  <option value="">默认周期</option>
+                  ${deliveryTemplates.map((tpl) => `<option value="${tpl.id}" ${Number(item.delivery_template_id || 0) === Number(tpl.id) ? "selected" : ""}>${escapeHtml(tpl.template_name)}</option>`).join("")}
+                </select>
+              </td>
+              <td class="checkbox-cell"><label class="row-toggle-label"><input type="checkbox" data-row-master="product"></label></td>
+              <td class="checkbox-cell"><input type="checkbox" data-product-field="is_train_enabled" data-row-slave="product" ${item.is_train_enabled ? "checked" : ""}></td>
+              <td class="checkbox-cell"><input type="checkbox" data-product-field="is_predict_enabled" data-row-slave="product" ${item.is_predict_enabled ? "checked" : ""}></td>
+              <td class="checkbox-cell"><input type="checkbox" data-product-field="is_eval_enabled" data-row-slave="product" ${item.is_eval_enabled ? "checked" : ""}></td>
+              <td>${escapeHtml(item.updated_at)}</td>
+            </tr>
+          `).join("");
+        }
+
+        const changeCount = productEdits.size;
+        productSummaryText.textContent = `共 ${filteredProducts.length} 条，已修改 ${changeCount} 条`;
+        productPageStatus.textContent = `${productPage} / ${totalPages}`;
+        productPrevButton.disabled = productPage <= 1;
+        productNextButton.disabled = productPage >= totalPages;
+        productSaveButton.disabled = changeCount === 0;
+        bindRowMaster(
+          productTableBody,
+          'tr[data-product-code]',
+          'input[data-row-master="product"]',
+          'input[data-row-slave="product"]',
+          (row) => syncProductDraftByRow(row)
+        );
+      }
+
+      function resetProducts(nextProducts) {
+        products = Array.isArray(nextProducts) ? nextProducts : [];
+        productEdits.clear();
+        productPage = 1;
+        renderProducts();
+      }
+
+      function readProductFieldValue(input, field) {
+        if (input instanceof HTMLInputElement && input.type === "checkbox") {
+          return input.checked;
+        }
+        if (field === "delivery_cycle_days" || field === "case_pack_size" || field === "safety_stock" || field === "current_stock" || field === "delivery_template_id") {
+          const raw = Number(input.value || 0);
+          if (field === "delivery_cycle_days") return Math.min(7, Math.max(1, Math.round(raw || 1)));
+          if (field === "case_pack_size") return Math.max(1, Math.round(raw || 1));
+          if (field === "delivery_template_id") return raw > 0 ? Math.round(raw) : null;
+          return Math.max(0, Math.round(raw || 0));
+        }
+        return input.value;
+      }
+
+      function syncProductDraftByRow(row) {
+        if (!row) return;
+        const productCode = row.dataset.productCode;
+        const source = getProductByCode(productCode);
+        if (!source) return;
+        const draft = productEdits.get(productCode) || {
+          product_code: productCode,
+          is_train_enabled: source.is_train_enabled,
+          is_predict_enabled: source.is_predict_enabled,
+          is_eval_enabled: source.is_eval_enabled,
+          must_order_by_case: source.must_order_by_case,
+          case_pack_size: source.case_pack_size,
+          safety_stock: source.safety_stock,
+          current_stock: source.current_stock,
+          delivery_cycle_days: source.delivery_cycle_days,
+          delivery_template_id: source.delivery_template_id,
+        };
+        row.querySelectorAll("[data-product-field]").forEach((fieldInput) => {
+          const field = fieldInput.dataset.productField;
+          if (!field) return;
+          draft[field] = readProductFieldValue(fieldInput, field);
+        });
+        if (
+          draft.is_train_enabled === source.is_train_enabled &&
+          draft.is_predict_enabled === source.is_predict_enabled &&
+          draft.is_eval_enabled === source.is_eval_enabled &&
+          draft.must_order_by_case === source.must_order_by_case &&
+          Number(draft.case_pack_size || 0) === Number(source.case_pack_size || 0) &&
+          Number(draft.safety_stock || 0) === Number(source.safety_stock || 0) &&
+          Number(draft.current_stock || 0) === Number(source.current_stock || 0) &&
+          Number(draft.delivery_cycle_days || 0) === Number(source.delivery_cycle_days || 0) &&
+          Number(draft.delivery_template_id || 0) === Number(source.delivery_template_id || 0)
+        ) {
+          productEdits.delete(productCode);
+        } else {
+          productEdits.set(productCode, draft);
+        }
+        renderProducts();
+      }
+
+      function syncProductDraft(input) {
+        const row = input.closest("tr[data-product-code]");
+        if (!row) return;
+        syncProductDraftByRow(row);
+      }
+
+      productTableBody.addEventListener("change", (event) => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement) && !(input instanceof HTMLSelectElement)) return;
+        if (!input.dataset.productField) return;
+        syncProductDraft(input);
+      });
+
+      productSearchInput.addEventListener("input", () => {
+        productPage = 1;
+        renderProducts();
+      });
+
+      productPrevButton.addEventListener("click", () => {
+        if (productPage > 1) {
+          productPage -= 1;
+          renderProducts();
+        }
+      });
+
+      productNextButton.addEventListener("click", () => {
+        const totalPages = Math.max(1, Math.ceil(getFilteredProducts().length / productPageSize));
+        if (productPage < totalPages) {
+          productPage += 1;
+          renderProducts();
+        }
+      });
+
+      productSyncButton.addEventListener("click", async () => {
+        showLoading("正在同步商品条码...");
+        try {
+          const response = await fetch("{{ url_for('admin_products_sync') }}", {
+            method: "POST",
+            headers: { "X-Requested-With": "XMLHttpRequest" },
+          });
+          const payload = await response.json();
+          if (!response.ok || !payload.success) {
+            throw new Error(payload.error || "同步商品条码失败");
+          }
+          resetProducts(payload.products);
+          setProductMessage("success", "商品条码已同步。");
+        } catch (error) {
+          setProductMessage("error", error.message || "同步商品条码失败");
+        } finally {
+          hideLoading();
+        }
+      });
+
+      productSaveButton.addEventListener("click", async () => {
+        if (productEdits.size === 0) return;
+        showLoading("正在保存商品主数据...");
+        try {
+          const response = await fetch("{{ url_for('admin.admin_products_batch_update') }}", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Requested-With": "XMLHttpRequest",
+            },
+            body: JSON.stringify({ items: Array.from(productEdits.values()) }),
+          });
+          const payload = await response.json();
+          if (!response.ok || !payload.success) {
+            throw new Error(payload.error || "保存商品代码主数据失败");
+          }
+          resetProducts(payload.products);
+          setProductMessage("success", `已保存 ${payload.updated} 条商品配置。`);
+        } catch (error) {
+          setProductMessage("error", error.message || "保存商品代码主数据失败");
+        } finally {
+          hideLoading();
+        }
+      });
+
+      function getCategoryByName(name) {
+        return categories.find((item) => String(item.category_name || "") === String(name || ""));
+      }
+
+      function updateCategorySaveButton() {
+        categorySaveButton.disabled = categoryEdits.size === 0;
+      }
+
+      function resetCategories(nextCategories) {
+        categories = Array.isArray(nextCategories) ? nextCategories : [];
+        categoryEdits.clear();
+        updateCategorySaveButton();
+        categoryTableBody.innerHTML = categories.map((category) => `
+          <tr data-category-name="${escapeHtml(category.category_name)}">
+            <td>${escapeHtml(category.category_name)}</td>
+            <td class="checkbox-cell">
+              <label class="row-toggle-label">
+                <input type="checkbox" data-row-master="category">
+              </label>
+            </td>
+            <td class="checkbox-cell"><input type="checkbox" data-category-field="is_train_enabled" data-row-slave="category" ${category.is_train_enabled ? "checked" : ""}></td>
+            <td class="checkbox-cell"><input type="checkbox" data-category-field="is_predict_enabled" data-row-slave="category" ${category.is_predict_enabled ? "checked" : ""}></td>
+            <td class="checkbox-cell"><input type="checkbox" data-category-field="is_eval_enabled" data-row-slave="category" ${category.is_eval_enabled ? "checked" : ""}></td>
+            <td class="checkbox-cell"><input type="checkbox" data-category-field="must_order_by_case" ${category.must_order_by_case ? "checked" : ""}></td>
+            <td><input type="number" min="1" step="1" data-category-field="case_pack_size" value="${Number(category.case_pack_size || 1).toFixed(0)}"></td>
+            <td><input type="number" min="0" step="1" data-category-field="safety_stock" value="${Number(category.safety_stock || 0).toFixed(0)}"></td>
+            <td><input type="number" min="0" step="1" data-category-field="current_stock" value="${Number(category.current_stock || 0).toFixed(0)}"></td>
+            <td>
+              <select data-category-field="delivery_cycle_days">
+                ${[1, 2, 3, 4, 5, 6, 7].map((day) => `<option value="${day}" ${Number(category.delivery_cycle_days || 1) === day ? "selected" : ""}>提前${day}天下单</option>`).join("")}
+              </select>
+            </td>
+            <td>
+              <select data-category-field="delivery_template_id">
+                <option value="">默认周期</option>
+                ${deliveryTemplates.map((tpl) => `<option value="${tpl.id}" ${Number(category.delivery_template_id || 0) === Number(tpl.id) ? "selected" : ""}>${escapeHtml(tpl.template_name)}</option>`).join("")}
+              </select>
+            </td>
+            <td class="action-cell"><button class="btn btn-secondary" type="button" data-category-align-button>规则对齐商品</button></td>
+            <td>${escapeHtml(category.updated_at)}</td>
+          </tr>
+        `).join("");
+        bindRowMaster(
+          categoryTable,
+          "tbody tr",
+          'input[data-row-master="category"]',
+          'input[data-row-slave="category"]',
+          (row) => syncCategoryDraftByRow(row)
+        );
+      }
+
+      function syncCategoryDraftByRow(row) {
+        if (!row) return;
+        const categoryName = row.dataset.categoryName;
+        const source = getCategoryByName(categoryName);
+        if (!source) return;
+        const draft = categoryEdits.get(categoryName) || {
+          category_name: categoryName,
+          is_train_enabled: !!source.is_train_enabled,
+          is_predict_enabled: !!source.is_predict_enabled,
+          is_eval_enabled: !!source.is_eval_enabled,
+          must_order_by_case: !!source.must_order_by_case,
+          case_pack_size: normalizeRuleValue("case_pack_size", source.case_pack_size),
+          safety_stock: normalizeRuleValue("safety_stock", source.safety_stock),
+          current_stock: normalizeRuleValue("current_stock", source.current_stock),
+          delivery_cycle_days: normalizeRuleValue("delivery_cycle_days", source.delivery_cycle_days),
+          delivery_template_id: normalizeRuleValue("delivery_template_id", source.delivery_template_id),
+        };
+        row.querySelectorAll("[data-category-field]").forEach((fieldInput) => {
+          const field = fieldInput.dataset.categoryField;
+          if (!field) return;
+          draft[field] = readCategoryFieldValue(fieldInput, field);
+        });
+        if (
+          draft.is_train_enabled === !!source.is_train_enabled &&
+          draft.is_predict_enabled === !!source.is_predict_enabled &&
+          draft.is_eval_enabled === !!source.is_eval_enabled &&
+          draft.must_order_by_case === !!source.must_order_by_case &&
+          Number(draft.case_pack_size || 0) === Number(source.case_pack_size || 0) &&
+          Number(draft.safety_stock || 0) === Number(source.safety_stock || 0) &&
+          Number(draft.current_stock || 0) === Number(source.current_stock || 0) &&
+          Number(draft.delivery_cycle_days || 0) === Number(source.delivery_cycle_days || 0) &&
+          Number(draft.delivery_template_id || 0) === Number(source.delivery_template_id || 0)
+        ) {
+          categoryEdits.delete(categoryName);
+        } else {
+          categoryEdits.set(categoryName, draft);
+        }
+        updateCategorySaveButton();
+      }
+
+      function syncCategoryDraft(input) {
+        const row = input.closest("tr[data-category-name]");
+        if (!row) return;
+        syncCategoryDraftByRow(row);
+      }
+
+      categoryTableBody.addEventListener("change", (event) => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement) && !(input instanceof HTMLSelectElement)) return;
+        if (!input.dataset.categoryField) return;
+        syncCategoryDraft(input);
+      });
+
+      categoryTableBody.addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-category-align-button]");
+        if (!button) return;
+        const row = button.closest("tr[data-category-name]");
+        if (!row) return;
+        const categoryName = row.dataset.categoryName || "";
+        if (!categoryName) return;
+        const confirmed = window.confirm(`确定将品类“${categoryName}”下所有商品的订货与配送规则覆盖为当前品类默认配置吗？`);
+        if (!confirmed) return;
+        showLoading(`正在对齐 ${categoryName} 商品规则...`);
+        try {
+          const response = await fetch("{{ url_for('admin.admin_categories_align_products') }}", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Requested-With": "XMLHttpRequest",
+            },
+            body: JSON.stringify({ category_name: categoryName }),
+          });
+          const payload = await response.json();
+          if (!response.ok || !payload.success) {
+            throw new Error(payload.error || "品类商品对齐失败");
+          }
+          resetCategories(payload.categories);
+          resetProducts(payload.products);
+          setCategoryMessage("success", `已将 ${payload.updated} 条商品对齐到品类“${categoryName}”的默认规则。`);
+          setProductMessage("success", `品类“${categoryName}”下商品规则已完成对齐。`);
+        } catch (error) {
+          setCategoryMessage("error", error.message || "品类商品对齐失败");
+        } finally {
+          hideLoading();
+        }
+      });
+
+      categorySyncButton.addEventListener("click", async () => {
+        showLoading("正在同步品类...");
+        try {
+          const response = await fetch("{{ url_for('admin_categories_sync') }}", {
+            method: "POST",
+            headers: { "X-Requested-With": "XMLHttpRequest" },
+          });
+          let payload = null;
+          try {
+            payload = await response.json();
+          } catch (error) {
+            payload = null;
+          }
+          if (!response.ok || !payload || !payload.success) {
+            throw new Error((payload && payload.error) || "同步品类失败");
+          }
+          resetCategories(payload.categories);
+          setCategoryMessage("success", "品类已同步。");
+        } catch (error) {
+          setCategoryMessage("error", error.message || "同步品类失败");
+        } finally {
+          hideLoading();
+        }
+      });
+
+      categorySaveButton.addEventListener("click", async () => {
+        if (categoryEdits.size === 0) return;
+        showLoading("正在保存品类主数据...");
+        try {
+          const response = await fetch("{{ url_for('admin.admin_categories_batch_update') }}", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Requested-With": "XMLHttpRequest",
+            },
+            body: JSON.stringify({ items: Array.from(categoryEdits.values()) }),
+          });
+          const payload = await response.json();
+          if (!response.ok || !payload.success) {
+            throw new Error(payload.error || "保存品类主数据失败");
+          }
+          resetCategories(payload.categories);
+          setCategoryMessage("success", `已保存 ${payload.updated} 条品类配置。`);
+        } catch (error) {
+          setCategoryMessage("error", error.message || "保存品类主数据失败");
+        } finally {
+          hideLoading();
+        }
+      });
+
+      if (openTemplateModalButton) {
+        openTemplateModalButton.addEventListener("click", () => setTemplateModalOpen(true));
+      }
+
+      if (closeTemplateModalButton) {
+        closeTemplateModalButton.addEventListener("click", () => setTemplateModalOpen(false));
+      }
+
+      if (templateModal) {
+        templateModal.addEventListener("click", (event) => {
+          if (event.target === templateModal) {
+            setTemplateModalOpen(false);
+          }
+        });
+      }
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && templateModal && templateModal.classList.contains("is-open")) {
+          setTemplateModalOpen(false);
+        }
+      });
+
+      renderProducts();
+      updateCategorySaveButton();
+      bindRowMaster(storeTable, "tbody tr", 'input[data-row-master="store"]', 'input[data-row-slave="store"]');
+      bindRowMaster(
+        categoryTable,
+        "tbody tr",
+        'input[data-row-master="category"]',
+        'input[data-row-slave="category"]',
+        (row) => syncCategoryDraftByRow(row)
+      );
+      window.addEventListener("load", () => {
+        hideLoading();
+      });
+    </script>
+  </body>
+</html>

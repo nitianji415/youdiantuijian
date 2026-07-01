@@ -1,0 +1,1859 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=2">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>预测结果</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <style>
+      :root {
+        --bg: #f2f7ff;
+        --card: #ffffff;
+        --muted: #6d6b67;
+        --text: #1a1a18;
+        --accent: #112A99;
+        --accent-2: #112A99;
+        --border: #e7e4df;
+        --shadow: 0 18px 50px rgba(17, 16, 15, 0.08);
+        --radius: 18px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+        color: var(--text);
+        background: #f2f7ff;
+      }
+      .shell {
+        width: min(100%, 100vw);
+        max-width: none;
+        margin: 0;
+        padding: clamp(12px, 1.2vw, 18px);
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        background: rgba(255, 255, 255, 0.72);
+        border-radius: 22px;
+        padding: 10px 16px;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(14px);
+        position: sticky;
+        top: 10px;
+        z-index: 100;
+      }
+      .topbar-left { min-width: 0; }
+      .topbar-workflow {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-left: 178px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        text-decoration: none;
+        color: var(--text);
+      }
+      .brand-logo { height: 36px; width: auto; display: block; }
+      .topbar-links {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        flex-wrap: wrap;
+        min-width: 0;
+      }
+      .workflow-tab {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 1px;
+        padding: 7px 11px;
+        border-radius: 999px;
+        border: 1px solid rgba(17, 42, 153, 0.16);
+        background: rgba(255, 255, 255, 0.88);
+        color: var(--text);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.15s, transform 0.12s, box-shadow 0.15s, color 0.15s;
+      }
+      .workflow-tab:hover { background: #eef4ff; transform: translateY(-1px); }
+      .workflow-tab.is-active {
+        background: #112A99;
+        color: #fff;
+        box-shadow: 0 10px 24px rgba(17, 42, 153, 0.22);
+      }
+      .top-user {
+        color: var(--muted);
+        font-size: 13px;
+        margin-right: 2px;
+      }
+      .top-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 1px;
+        padding: 7px 11px;
+        border-radius: 999px;
+        text-decoration: none;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        border: 1px solid rgba(17, 42, 153, 0.5);
+        background: #112A99;
+        box-shadow: 0 8px 18px rgba(17, 42, 153, 0.22);
+        transition: background 0.15s, box-shadow 0.15s, transform 0.12s, color 0.15s;
+      }
+      .top-link:hover {
+        background: #1b3dc4;
+        box-shadow: 0 10px 24px rgba(17, 42, 153, 0.36);
+        transform: translateY(-1px);
+      }
+      .top-link:active { transform: translateY(0); }
+      .top-link.is-current {
+        background: #fff;
+        color: #112A99;
+        border-color: rgba(17, 42, 153, 0.18);
+        box-shadow: 0 2px 8px rgba(17, 42, 153, 0.1);
+      }
+      .top-link.is-current:hover {
+        background: #f0f4ff;
+        box-shadow: 0 4px 12px rgba(17, 42, 153, 0.14);
+        transform: none;
+      }
+      .step-kicker {
+        font-size: 10px;
+        line-height: 1;
+        letter-spacing: 0.06em;
+        opacity: 0.76;
+        text-transform: uppercase;
+      }
+      .grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+      .card {
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        border-radius: var(--radius);
+        padding: 14px 16px; box-shadow: var(--shadow);
+        backdrop-filter: blur(16px);
+        position: relative;
+        overflow: hidden;
+      }
+      .card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: rgba(17, 42, 153, 0.06);
+        pointer-events: none;
+        opacity: 0.9;
+      }
+      .card > * { position: relative; z-index: 1; }
+      .muted { color: var(--muted); font-size: 13px; }
+      .js-plotly-plot .plotly .nsewdrag {
+        fill: rgba(17, 42, 153, 0.06) !important;
+      }
+      .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: #edf4ff; font-size: 12px; }
+      .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+      .stat {
+        background: #f5f9ff; border-radius: 12px; padding: 8px 10px; border: 1px solid #dce7f7;
+      }
+      .stat-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .stat h3 { margin: 0 0 3px; font-size: 11px; color: var(--muted); font-weight: 500; }
+      .stat p { margin: 0; font-size: 15px; font-weight: 600; }
+      .summary-card { padding: 16px 20px; }
+      .summary-card .stats { grid-template-columns: repeat(6, 1fr); margin-top: 10px; gap: 10px; }
+      .summary-card .stat { padding: 10px; }
+      .summary-card .stat h3 { font-size: 12px; margin-bottom: 4px; }
+      .summary-card .stat p { font-size: 15px; }
+      .stat.highlight {
+        background: rgba(17, 42, 153, 0.12);
+        border-color: rgba(17, 42, 153, 0.48);
+      }
+      .stat.highlight p {
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .chart-card { opacity: 0; transform: translateY(12px); transition: opacity 0.6s ease, transform 0.6s ease; }
+      .chart-card.show { opacity: 1; transform: translateY(0); }
+      .overlay {
+        position: fixed; inset: 0; background: rgba(245, 244, 242, 0.8);
+        display: flex; align-items: center; justify-content: center; z-index: 9999;
+        backdrop-filter: blur(2px);
+        opacity: 0; visibility: hidden; pointer-events: none;
+        transition: opacity 0.22s ease, visibility 0s 0.22s;
+      }
+      .overlay.active {
+        opacity: 1; visibility: visible; pointer-events: auto;
+        transition: opacity 0.22s ease;
+      }
+      .modal {
+        background: #fff; border: 1px solid var(--border); border-radius: 16px;
+        padding: 24px 28px; box-shadow: var(--shadow); text-align: center;
+        min-width: 240px;
+      }
+      .spinner {
+        width: 32px; height: 32px; border: 3px solid #ddd; border-top-color: #112A99;
+        border-radius: 50%; margin: 0 auto 10px; animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .confirm-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        align-items: end;
+        margin-top: 10px;
+      }
+      .confirm-field-label {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+      }
+      .confirm-pred {
+        background: #f5f9ff;
+        border: 1px solid #dce7f7;
+        border-radius: 14px;
+        padding: 10px 12px;
+      }
+      .confirm-pred-value {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--text);
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+      .confirm-pred-unit {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .confirm-input {
+        width: 100%;
+        font-size: 19px;
+        font-weight: 700;
+        text-align: center;
+        padding: 8px 10px;
+        border-radius: 12px;
+        border: 2px solid rgba(17, 42, 153, 0.28);
+        background: #fff;
+        color: var(--text);
+        font-family: inherit;
+        transition: border-color 0.15s, box-shadow 0.15s;
+        box-sizing: border-box;
+      }
+      .confirm-input:focus {
+        outline: none;
+        border-color: rgba(17, 42, 153, 0.7);
+        box-shadow: 0 0 0 4px rgba(17, 42, 153, 0.1);
+      }
+      .confirm-submit {
+        width: 100%;
+        margin-top: 10px;
+        padding: 9px 12px;
+        font-size: 13px;
+        letter-spacing: 0.02em;
+        border-radius: 12px;
+      }
+      .adjust-tools {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 10px;
+      }
+      .adjust-btn {
+        border: 1px solid rgba(17, 42, 153, 0.18);
+        background: rgba(17, 42, 153, 0.08);
+        color: #112A99;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .adjust-btn:hover { background: rgba(17, 42, 153, 0.14); }
+      .input-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+      .stepper { display: grid; gap: 8px; }
+      .step-btn {
+        min-width: 64px; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+        background: #fff; font-weight: 600; cursor: pointer; color: var(--text);
+        transition: background 0.12s, border-color 0.12s, transform 0.1s;
+      }
+      .step-btn:hover { background: #f0f4ff; border-color: rgba(17, 42, 153, 0.28); transform: translateY(-1px); }
+      .step-btn:active { transform: translateY(0); }
+      .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+      .preset-btn {
+        padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border);
+        background: #fff; cursor: pointer; font-size: 13px; color: var(--text);
+        transition: background 0.12s, border-color 0.12s, transform 0.1s;
+      }
+      .preset-btn:hover { background: #f0f4ff; border-color: rgba(17, 42, 153, 0.28); transform: translateY(-1px); }
+      .preset-btn:active { transform: translateY(0); }
+      .cta {
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: 999px;
+        padding: 10px 16px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.15s, box-shadow 0.15s, transform 0.12s;
+      }
+      .cta:hover { background: #1b3dc4; box-shadow: 0 8px 20px rgba(17, 42, 153, 0.32); transform: translateY(-1px); }
+      .cta:active { transform: translateY(0); box-shadow: none; }
+      input, select {
+        font-size: 14px;
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+      input:focus, select:focus {
+        outline: none;
+        border-color: rgba(17, 42, 153, 0.55);
+        box-shadow: 0 0 0 3px rgba(17, 42, 153, 0.1);
+      }
+      .chart-wrap { height: min(43vh, 430px); padding-top: 4px; }
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: minmax(250px, 290px) minmax(0, 1fr);
+        gap: 10px;
+        align-items: start;
+        width: 100%;
+      }
+      .workspace-side {
+        display: grid;
+        gap: 10px;
+        position: sticky;
+        top: 72px;
+      }
+      .workspace-main {
+        display: grid;
+        gap: 10px;
+      }
+      .dock-panel { display: none; }
+      .dock-panel.is-active { display: block; }
+      .dock-panel.is-active[data-dock-panel="overview"] {
+        height: 100%;
+      }
+      .embed-shell {
+        border-radius: 18px;
+        overflow: hidden;
+        border: 1px solid rgba(17, 42, 153, 0.14);
+        background: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(243,247,255,0.96));
+        width: 100%;
+        min-height: clamp(360px, 48vh, 720px);
+      }
+      .embed-frame {
+        width: 100%;
+        height: 100%;
+        min-height: clamp(360px, 48vh, 720px);
+        border: 0;
+        display: block;
+        background: transparent;
+      }
+      .empty-state {
+        min-height: clamp(360px, 48vh, 720px);
+        display: grid;
+        place-items: center;
+        padding: 16px;
+      }
+      .empty-inner {
+        max-width: 440px;
+        text-align: left;
+      }
+      .empty-kicker {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(17, 42, 153, 0.08);
+        color: #112A99;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+      .empty-inner h3 {
+        margin: 0 0 8px;
+        font-size: 20px;
+        line-height: 1.1;
+      }
+      .empty-inner p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.7;
+      }
+      .dock-status {
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .ai-advice-toggle {
+        width: 100%;
+        margin-top: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(17, 42, 153, 0.16);
+        background: rgba(17, 42, 153, 0.08);
+        color: #112A99;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .ai-advice-toggle:hover {
+        background: rgba(17, 42, 153, 0.12);
+      }
+      .ai-advice-panel {
+        display: none;
+        margin-top: 10px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        border: 1px solid rgba(17, 42, 153, 0.14);
+        background: rgba(255,255,255,0.82);
+      }
+      .ai-advice-panel.is-open {
+        display: block;
+      }
+      .ai-advice-title {
+        margin: 0 0 8px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .ai-advice-body {
+        margin: 0;
+        white-space: pre-wrap;
+        font-size: 13px;
+        line-height: 1.7;
+        color: var(--text);
+      }
+      .ai-advice-error {
+        color: #8a3030;
+      }
+      .compact-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .compact-meta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .compact-section {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(17, 42, 153, 0.08);
+      }
+      .side-mode { display: none; }
+      .side-mode.is-active { display: block; }
+      .side-note {
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .category-side-layout {
+        display: grid;
+        gap: 10px;
+      }
+      .category-side-topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .category-mini-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .category-mini-card {
+        background: rgba(255, 255, 255, 0.78);
+        border-radius: 14px;
+        padding: 10px 12px;
+        border: 1px solid rgba(17, 42, 153, 0.14);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.92);
+      }
+      .category-mini-card h3 {
+        margin: 0 0 4px;
+        font-size: 11px;
+        color: var(--muted);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .category-mini-card p {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+      }
+      .category-focus-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 11px;
+        border-radius: 999px;
+        background: rgba(17, 42, 153, 0.08);
+        color: #112A99;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .category-donut-wrap {
+        padding: 14px 14px 10px;
+        border-radius: 18px;
+        background:
+          radial-gradient(circle at top, rgba(255,255,255,0.97), rgba(236,242,255,0.96) 58%, rgba(224,233,255,0.98)),
+          linear-gradient(180deg, rgba(245, 249, 255, 0.94), rgba(235, 242, 255, 0.98));
+        border: 1px solid rgba(17, 42, 153, 0.16);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.94);
+      }
+      .category-donut-title {
+        margin: 0 0 6px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      .category-donut-chart {
+        height: 320px;
+      }
+      .category-side-caption {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .audit-badge {
+        position: relative;
+        display: none;
+        align-items: center;
+        gap: 4px;
+        padding: 5px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(17, 42, 153, 0.16);
+        background: rgba(255,255,255,0.82);
+        color: #112A99;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: default;
+      }
+      .audit-badge.is-show { display: inline-flex; }
+      .audit-badge.is-high {
+        color: #a14b00;
+        border-color: rgba(204, 120, 0, 0.22);
+        background: rgba(255, 244, 230, 0.92);
+      }
+      .audit-badge.is-low {
+        color: #0b63a5;
+        border-color: rgba(11, 99, 165, 0.22);
+        background: rgba(233, 245, 255, 0.92);
+      }
+      .audit-tooltip {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 8px);
+        width: 240px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(17,42,153,0.14);
+        background: rgba(255,255,255,0.98);
+        box-shadow: 0 12px 28px rgba(17,16,15,0.12);
+        color: var(--text);
+        font-size: 12px;
+        line-height: 1.6;
+        display: none;
+        z-index: 10;
+      }
+      .audit-badge:hover .audit-tooltip { display: block; }
+      .sku-side-layout {
+        display: grid;
+        gap: 10px;
+      }
+      .sku-side-topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .sku-focus-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 11px;
+        border-radius: 999px;
+        background: rgba(17, 42, 153, 0.08);
+        color: #112A99;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .sku-donut-wrap {
+        padding: 14px 14px 10px;
+        border-radius: 18px;
+        background:
+          radial-gradient(circle at top, rgba(255,255,255,0.97), rgba(236,242,255,0.96) 58%, rgba(224,233,255,0.98)),
+          linear-gradient(180deg, rgba(245, 249, 255, 0.94), rgba(235, 242, 255, 0.98));
+        border: 1px solid rgba(17, 42, 153, 0.16);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.94);
+      }
+      .sku-donut-title {
+        margin: 0 0 6px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      .sku-donut-chart {
+        height: 320px;
+      }
+      .sku-mini-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .sku-side-caption {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      @media (min-width: 981px) {
+        .shell { min-height: 100vh; }
+        .grid {
+          min-height: calc(100vh - 72px);
+        }
+        .workspace-grid {
+          align-items: stretch;
+          min-height: calc(100vh - 92px);
+        }
+        .workspace-side { overflow: visible; }
+        .workspace-main {
+          min-height: 100%;
+        }
+        .workspace-main > .card {
+          min-height: 100%;
+          display: flex;
+          flex-direction: column;
+        }
+        .dock-panel.is-active[data-dock-panel="overview"] .chart-card {
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+        }
+        .dock-panel.is-active[data-dock-panel="overview"] .chart-wrap {
+          flex: 1;
+          min-height: 0;
+          height: auto;
+        }
+        .embed-shell,
+        .embed-frame,
+        .empty-state {
+          min-height: min(calc(100vh - 180px), 900px);
+        }
+      }
+      @media (max-width: 980px) {
+        .grid { grid-template-columns: 1fr; }
+        .chart-wrap { height: 520px; }
+        .workspace-grid { grid-template-columns: 1fr; }
+        .workspace-side { position: static; }
+        .topbar { top: 8px; padding: 12px 14px; }
+        .topbar-links {
+          margin-left: 0;
+          width: 100%;
+          justify-content: flex-start;
+        }
+        .topbar-workflow {
+          width: 100%;
+          margin-left: 0;
+          justify-content: flex-start;
+        }
+        .summary-card .stats { grid-template-columns: repeat(3, 1fr); }
+        .embed-shell, .embed-frame, .empty-state { min-height: clamp(420px, 64vh, 900px); }
+      }
+      @media (max-width: 700px) {
+        .shell { padding: 10px; }
+        .topbar {
+          border-radius: 18px;
+          padding: 10px 12px;
+        }
+        .brand-logo { height: 32px; }
+        .top-user {
+          width: 100%;
+          margin-right: 0;
+        }
+        .top-link {
+          flex: 1 1 auto;
+          min-height: 40px;
+        }
+        .summary-card .stats,
+        .stats {
+          grid-template-columns: 1fr;
+        }
+        .chart-wrap { height: 420px; }
+        .category-mini-grid { grid-template-columns: 1fr; }
+        .category-donut-chart { height: 280px; }
+        .sku-mini-grid { grid-template-columns: 1fr; }
+        .sku-donut-chart { height: 280px; }
+      }
+      @media (max-width: 520px) {
+        .workspace-grid,
+        .workspace-side,
+        .workspace-main,
+        .card {
+          gap: 8px;
+        }
+        .card { padding: 12px; }
+        .compact-head {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .pill { max-width: 100%; }
+        .confirm-input { font-size: 17px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="topbar">
+        <div class="topbar-left">
+          <a class="brand" href="{{ url_for('index') }}">
+            <img class="brand-logo" src="{{ url_for('static', filename='logo2.png') }}" alt="logo">
+          </a>
+        </div>
+        <div class="topbar-workflow">
+          <button class="workflow-tab is-active" type="button" data-dock-tab="overview"><span class="step-kicker">Step 1</span><span>GMV预测</span></button>
+          <button class="workflow-tab" type="button" data-dock-tab="category"><span class="step-kicker">Step 2</span><span>品类预测</span></button>
+          <button class="workflow-tab" type="button" data-dock-tab="sku"><span class="step-kicker">Step 3</span><span>SKU销量预测</span></button>
+          <button class="workflow-tab" type="button" data-dock-tab="recommendation"><span class="step-kicker">Step 4</span><span>建议订货量</span></button>
+        </div>
+        <div class="topbar-links">
+          {% if current_user %}
+            <span class="top-user">当前用户：{{ current_user }}</span>
+          {% endif %}
+          <a class="top-link" href="{{ url_for('index') }}">首页</a>
+          {% if current_is_admin %}
+            <a class="top-link" href="{{ url_for('admin_users_page') }}">系统配置</a>
+          {% endif %}
+          <a class="top-link" href="{{ url_for('sku_predict_page') }}">SKU 预测</a>
+          <a class="top-link" href="{{ url_for('daily_report_page') }}">AI 店长</a>
+          <a class="top-link" href="{{ url_for('annotations_page') }}">异常记录</a>
+          <a class="top-link" href="{{ url_for('train_status') }}">训练进度</a>
+          <a class="top-link" href="{{ url_for('logout') }}">退出登录</a>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="workspace-grid">
+          <div class="workspace-side">
+            <div class="card">
+              <div class="compact-head">
+                <div>
+                  <h2 style="margin:0 0 2px;">{{ store_name }}</h2>
+                  <div class="compact-meta">门店编码 {{ store_id }} · {{ tomorrow_date }} · {{ tomorrow_holiday }}</div>
+                </div>
+                <div class="pill" id="confirmed-total-pill" style="padding:5px 9px;">{{ tomorrow_pred | round(0) }} 元</div>
+              </div>
+              <div class="stats" style="grid-template-columns:1fr; margin-top:16px;">
+                <div class="stat highlight">
+                  <div class="stat-head">
+                    <h3>明日预测总销售额</h3>
+                    <div class="audit-badge" id="category-audit-badge">
+                      <span id="category-audit-text"></span>
+                      <div class="audit-tooltip" id="category-audit-tooltip"></div>
+                    </div>
+                  </div>
+                  <p id="confirmed-total-display">{{ tomorrow_pred | round(0) }} 元</p>
+                </div>
+              </div>
+              <div class="compact-section side-mode is-active" data-side-mode="overview">
+                <h2 style="margin:0 0 4px; font-size:18px;">确认GMV</h2>
+                <div class="muted">该数值决定后续预测准确度，请确认是否用于后续预测。</div>
+                <div class="adjust-tools">
+                  <button class="adjust-btn" type="button" id="store-minus-btn">-5%</button>
+                  <button class="adjust-btn" type="button" id="store-plus-btn">+5%</button>
+                </div>
+                <form method="post" action="{{ url_for('category_predict') }}" target="category-workspace-frame" id="category-workspace-form">
+                  <input type="hidden" name="store_id" value="{{ store_id }}">
+                  <input type="hidden" name="today_sales" value="{{ today_sales }}">
+                  <input type="hidden" name="tomorrow_date" value="{{ tomorrow_date }}">
+                  <input type="hidden" name="tomorrow_holiday" value="{{ tomorrow_holiday }}">
+                  <input type="hidden" name="embed" value="1">
+                  <div class="confirm-row" style="grid-template-columns:1fr;">
+                    <div>
+                      <div class="confirm-field-label">确认 GMV</div>
+                      <input class="confirm-input" type="number" step="0.01" name="confirmed_total" id="confirmed-total" value="{{ tomorrow_pred | round(2) }}" required>
+                    </div>
+                  </div>
+                  <button class="cta confirm-submit" type="submit">确认GMV</button>
+                </form>
+                <div class="dock-status" id="workspace-status">提交后自动切到右侧品类预测标签。</div>
+                <button class="ai-advice-toggle" type="button" id="ai-advice-toggle" aria-expanded="false" aria-controls="ai-advice-panel">
+                  <span>AI 解读</span>
+                  <span id="ai-advice-toggle-arrow">▼</span>
+                </button>
+                <div class="ai-advice-panel" id="ai-advice-panel">
+                  <div class="ai-advice-title">预测说明</div>
+                  {% if llm_advice %}
+                    <div class="ai-advice-body">{{ llm_advice }}</div>
+                  {% elif llm_advice_error %}
+                    <div class="ai-advice-body ai-advice-error">{{ llm_advice_error }}</div>
+                  {% else %}
+                    <div class="ai-advice-body">暂无 AI 解读。</div>
+                  {% endif %}
+                </div>
+              </div>
+              <div class="compact-section side-mode" data-side-mode="category">
+                <div class="category-side-layout">
+                  <div class="category-side-topline">
+                    <h2 style="margin:0; font-size:18px;">品类概览</h2>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <div class="audit-badge" id="category-audit-badge-inline">
+                        <span id="category-audit-text-inline"></span>
+                        <div class="audit-tooltip" id="category-audit-tooltip-inline"></div>
+                      </div>
+                      <div class="category-focus-pill" id="category-focus-pill" style="display:none;"></div>
+                    </div>
+                  </div>
+                  <div class="category-donut-wrap">
+                    <div class="category-donut-title">品类预测 GMV 构成</div>
+                    <div class="category-donut-chart" id="category-donut-chart"></div>
+                  </div>
+                  <div class="category-mini-grid">
+                    <div class="category-mini-card">
+                      <h3>当前预测 GMV</h3>
+                      <p id="category-summary-total">—</p>
+                    </div>
+                    <div class="category-mini-card">
+                      <h3>上周同周几参考</h3>
+                      <p id="category-summary-lastweek">—</p>
+                    </div>
+                  </div>
+                  <div class="category-side-caption" id="category-summary-note">确认 GMV 后，这里会展示当前品类结构。</div>
+                </div>
+              </div>
+              <div class="compact-section side-mode" data-side-mode="sku">
+                <div class="sku-side-layout">
+                  <div class="sku-side-topline">
+                    <h2 style="margin:0; font-size:18px;">SKU 概览</h2>
+                    <div class="sku-focus-pill" id="sku-focus-pill" style="display:none;"></div>
+                  </div>
+                  <div class="sku-donut-wrap">
+                    <div class="sku-donut-title">SKU 调整后 GMV 构成</div>
+                    <div class="sku-donut-chart" id="sku-donut-chart"></div>
+                  </div>
+                  <div class="sku-mini-grid">
+                    <div class="category-mini-card">
+                      <h3>SKU 合计 GMV</h3>
+                      <p id="sku-summary-total">—</p>
+                    </div>
+                    <div class="category-mini-card">
+                      <h3>目标品类 GMV</h3>
+                      <p id="sku-summary-target">—</p>
+                    </div>
+                  </div>
+                  <div class="sku-side-caption" id="sku-summary-note">从品类页点进 SKU 后，这里会展示当前 SKU 结构。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="workspace-main">
+            <div class="card">
+              <div class="dock-panel is-active" data-dock-panel="overview">
+                <div class="chart-card" id="chart-card">
+                  <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+                    <span style="font-size:12px;color:var(--muted);font-weight:600;">往前看：</span>
+                    <button class="range-day-btn" data-days="14" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(17,42,153,0.18);background:#fff;color:#112A99;font-size:12px;font-weight:600;cursor:pointer;">14天</button>
+                    <button class="range-day-btn is-range-active" data-days="30" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(17,42,153,0.5);background:#112A99;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">30天</button>
+                    <button class="range-day-btn" data-days="60" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(17,42,153,0.18);background:#fff;color:#112A99;font-size:12px;font-weight:600;cursor:pointer;">60天</button>
+                    <button class="range-day-btn" data-days="90" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(17,42,153,0.18);background:#fff;color:#112A99;font-size:12px;font-weight:600;cursor:pointer;">90天</button>
+                    <span style="margin-left:10px;font-size:12px;color:var(--muted);">
+                      <span style="display:inline-block;width:10px;height:2px;background:rgba(230,130,0,0.7);vertical-align:middle;margin-right:3px;border-top:2px dashed rgba(230,130,0,0.7);"></span>节假日标注
+                    </span>
+                  </div>
+                  <div class="chart-wrap" id="chart"></div>
+                </div>
+              </div>
+
+              <div class="dock-panel" data-dock-panel="category">
+                <div class="embed-shell">
+                  <div class="empty-state" id="category-empty">
+                    <div class="empty-inner">
+                      <span class="empty-kicker">品类预测</span>
+                      <h3>先确认门店总额，再进入品类拆解。</h3>
+                      <p>确认后的品类预测结果会直接加载在这里。你可以在同一页继续查看品类趋势、时段结构，并从品类继续钻取到 SKU。</p>
+                    </div>
+                  </div>
+                  <iframe class="embed-frame" id="category-workspace-frame" name="category-workspace-frame" style="display:none;"></iframe>
+                </div>
+              </div>
+
+              <div class="dock-panel" data-dock-panel="sku">
+                <div class="embed-shell">
+                  <div class="empty-state" id="sku-empty">
+                    <div class="empty-inner">
+                      <span class="empty-kicker">SKU销量预测</span>
+                      <h3>从品类页点进来，再看 SKU 细节。</h3>
+                      <p>当你在品类预测里点击“查看 SKU”后，SKU 结果会直接加载在这里，保持当前页的分析上下文不丢失。</p>
+                    </div>
+                  </div>
+                  <iframe class="embed-frame" id="sku-workspace-frame" name="sku-workspace-frame" style="display:none;"></iframe>
+                </div>
+              </div>
+
+              <div class="dock-panel" data-dock-panel="recommendation">
+                <div class="embed-shell">
+                  <div class="empty-state" id="recommendation-empty">
+                    <div class="empty-inner">
+                      <span class="empty-kicker">建议订货量</span>
+                      <h3>先保存 SKU 订货单，再生成建议订货量。</h3>
+                      <p>保存后会自动打开这里，并展示每个商品的建议订货量及计算过程。</p>
+                    </div>
+                  </div>
+                  <iframe class="embed-frame" id="recommendation-workspace-frame" name="recommendation-workspace-frame" style="display:none;"></iframe>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="category-loading-overlay">
+      <div class="modal">
+        <div class="spinner"></div>
+        <div>预测中，请耐心等待...</div>
+      </div>
+    </div>
+
+    <div class="overlay" id="anomaly-overlay" style="position: fixed; inset: 0; background: rgba(245, 244, 242, 0.85); align-items: center; justify-content: center; z-index: 10000; backdrop-filter: blur(2px);">
+      <div class="modal" style="background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 24px 28px; box-shadow: var(--shadow); width: min(560px, 92vw);">
+        <h3 style="margin:0 0 6px;">请补充异常原因</h3>
+        <div class="muted" style="margin-bottom: 12px;">近7天预测误差超过 10% 的日期需要补充原因。</div>
+        <form id="anomaly-form" method="post" action="{{ url_for('submit_annotation') }}">
+          <input type="hidden" name="store_id" value="{{ store_id }}">
+          <input type="hidden" name="actual" id="anomaly-actual">
+          <input type="hidden" name="pred" id="anomaly-pred">
+          <input type="hidden" name="error_pct" id="anomaly-error-pct">
+          <div style="display:grid; gap:10px;">
+            <label>
+              日期
+              <select name="sale_date" id="anomaly-date" required style="width:100%; padding:8px 10px; border-radius:10px; border:1px solid var(--border); margin-top:4px;"></select>
+            </label>
+            <label>
+              原因
+              <select name="reason" id="anomaly-reason" required style="width:100%; padding:8px 10px; border-radius:10px; border:1px solid var(--border); margin-top:4px;">
+                <option value="">请选择</option>
+                <option value="节日">节日</option>
+                <option value="开学">开学</option>
+                <option value="货定少了">货定少了</option>
+                <option value="货定多了">货定多了</option>
+                <option value="不清楚">不清楚</option>
+                <option value="自定义">自定义</option>
+              </select>
+            </label>
+            <label>
+              备注（自定义必填）
+              <textarea name="note" id="anomaly-note" rows="3" placeholder="例如：门店活动、周边商圈施工等" style="width:100%; padding:8px 10px; border-radius:10px; border:1px solid var(--border); margin-top:4px;"></textarea>
+            </label>
+            <div id="anomaly-tip" class="muted"></div>
+          </div>
+          <div style="display:flex; gap:10px; justify-content:flex-end; margin-top: 14px;">
+            <button class="cta" type="submit">提交并继续</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      const payload = {{ plot_payload | safe }};
+      let pendingAnomalies = {{ pending_anomalies | tojson }};
+      // 按本地日历解析 YYYY-MM-DD，避免 UTC 解析导致星期几/日期偏移一天
+      function parseLocalDate(iso) {
+        const s = String(iso || "").slice(0, 10).split("-");
+        if (s.length === 3) {
+          const y = Number(s[0]), mo = Number(s[1]), dd = Number(s[2]);
+          if (y && mo && dd) return new Date(y, mo - 1, dd);
+        }
+        return new Date(iso);
+      }
+      function formatDateCN(iso) {
+        const d = parseLocalDate(iso);
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${m}月${day}日`;
+      }
+      function weekdayCN(iso) {
+        const d = parseLocalDate(iso);
+        const names = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+        return names[d.getDay()];
+      }
+      function axisLabelCN(iso) {
+        return `${formatDateCN(iso)}<br>${weekdayCN(iso)}`;
+      }
+      function fullDateCN(iso) {
+        return `${formatDateCN(iso)} ${weekdayCN(iso)}`;
+      }
+      function buildHolidayPointAnnotation(adjustment, x, y) {
+        if (!adjustment || !x || y == null) return null;
+        const factor = Number(adjustment.factor || 1);
+        const label = String(adjustment.context_label || "");
+        if (!label || !Number.isFinite(factor) || Math.abs(factor - 1) < 0.001) return null;
+        return {
+          x,
+          y,
+          text: `${label}<br>x${factor.toFixed(2)}`,
+          showarrow: true,
+          arrowhead: 2,
+          arrowsize: 1,
+          arrowwidth: 1.2,
+          ax: 0,
+          ay: -42,
+          font: { size: 11, color: "#8a5a00" },
+          bgcolor: "rgba(243, 181, 51, 0.16)",
+          bordercolor: "rgba(243, 181, 51, 0.55)",
+          borderwidth: 1,
+          borderpad: 6,
+        };
+      }
+      function buildSparseTicks(allDates, importantDates, maxTicks) {
+        const dates = (allDates || []).filter(Boolean);
+        if (!dates.length) return { vals: [], text: [] };
+        const limit = Math.max(4, Number(maxTicks) || 10);
+        const step = Math.max(1, Math.ceil(dates.length / limit));
+        const selected = [];
+        const important = new Set((importantDates || []).filter(Boolean));
+        dates.forEach((date, index) => {
+          if (index === 0 || index === dates.length - 1 || important.has(date) || index % step === 0) {
+            selected.push(date);
+          }
+        });
+        const vals = Array.from(new Set(selected));
+        return { vals, text: vals.map(axisLabelCN) };
+      }
+
+
+      const allTickDates = payload.precip_dates;
+      const sparseTicks = buildSparseTicks(
+        allTickDates,
+        [payload.today_date, payload.tomorrow_date].concat((pendingAnomalies || []).map((d) => d.date)),
+        11
+      );
+      const tickVals = sparseTicks.vals;
+      const tickText = sparseTicks.text;
+      const rangeEnd = tickVals[tickVals.length - 1];
+      // 默认显示 30 天
+      const _defaultEnd = new Date(rangeEnd + "T00:00:00");
+      const _defaultStart = new Date(_defaultEnd);
+      _defaultStart.setDate(_defaultStart.getDate() - 30);
+      const rangeStart = _defaultStart.toISOString().slice(0, 10);
+
+      const traces = [
+        ...(payload.actual_sales ? [{
+          x: payload.dates_recent,
+          y: payload.actual_sales,
+          mode: "lines+markers",
+          name: "历史真实销售额",
+          line: { width: 2.5, color: "rgba(20,20,20,0.88)" },
+          marker: { size: 6, color: "#1f1f1f" },
+          customdata: payload.dates_recent.map(fullDateCN),
+          hovertemplate: "日期 %{customdata}<br>真实销售额 %{y:.0f}<extra></extra>"
+        }] : []),
+        {
+          x: payload.dates_recent,
+          y: payload.y_pred_recent,
+          mode: "lines+markers",
+          name: "历史预测值",
+          line: { width: 4, dash: "longdash", color: "#2457ff" },
+          marker: { size: 8, symbol: "square-open", color: "#2457ff", line: { width: 2, color: "#2457ff" } },
+          customdata: payload.dates_recent.map(fullDateCN),
+          hovertemplate: "日期 %{customdata}<br>预测销售额 %{y:.0f}<extra></extra>"
+        },
+        ...(payload.order_amounts ? [{
+          x: payload.dates_recent,
+          y: payload.order_amounts,
+          mode: "lines+markers",
+          name: "人订货金额",
+          visible: "legendonly",
+          line: { width: 2, color: "#112A99" },
+          marker: { size: 5, symbol: "diamond" },
+          customdata: payload.dates_recent.map(fullDateCN),
+          hovertemplate: "日期 %{customdata}<br>人订货金额 %{y:.0f}<extra></extra>"
+        }] : []),
+        ...(pendingAnomalies && pendingAnomalies.length ? [{
+          x: pendingAnomalies.map((d) => d.date),
+          y: pendingAnomalies.map((d) => d.actual),
+          mode: "markers",
+          name: "误差>10%日期",
+          marker: { size: 14, color: "#ff4d4f", line: { width: 2, color: "#b71c1c" } },
+          customdata: pendingAnomalies.map((d) => fullDateCN(d.date)),
+          hovertemplate: "日期 %{customdata}<br>真实销售额 %{y:.0f}<extra></extra>"
+        }] : []),
+        {
+          x: payload.same_wd_dates,
+          y: payload.same_wd_sales,
+          mode: "markers",
+          name: "历史同周几",
+          marker: { size: 14, color: "rgba(255,0,0,0.2)", line: { width: 2, color: "red" } },
+          customdata: payload.same_wd_dates.map(fullDateCN),
+          hovertemplate: "日期 %{customdata}<br>历史同周几销售额 %{y:.0f}<extra></extra>"
+        },
+        {
+          x: [payload.today_date],
+          y: [payload.today_sales],
+          mode: "markers",
+          name: "今日实际销售额",
+          marker: { size: 14, symbol: "star", color: "#111", line: { width: 1, color: "#fff" } },
+          customdata: [fullDateCN(payload.today_date)],
+          hovertemplate: "日期 %{customdata}<br>今日实际销售额 %{y:.0f}<extra></extra>"
+        },
+        {
+          x: [payload.tomorrow_date],
+          y: [payload.tomorrow_pred],
+          mode: "markers",
+          name: "明日预测销售额",
+          marker: { size: 14, symbol: "diamond", color: "#112A99", line: { width: 1, color: "#111" } },
+          customdata: [fullDateCN(payload.tomorrow_date)],
+          text: [payload.holiday_adjustment ? `${payload.holiday_adjustment.context_label || "节假日调整"} x${Number(payload.holiday_adjustment.factor || 1).toFixed(2)}` : ""],
+          hovertemplate: "日期 %{customdata}<br>明日预测销售额 %{y:.0f}<br>%{text}<extra></extra>"
+        },
+        ...(payload.tomorrow_actual != null ? [{
+          x: [payload.tomorrow_date],
+          y: [payload.tomorrow_actual],
+          mode: "markers",
+          name: "预测日真实销售额",
+          marker: { size: 14, symbol: "star", color: "#e65c00", line: { width: 1.5, color: "#fff" } },
+          customdata: [fullDateCN(payload.tomorrow_date)],
+          hovertemplate: "日期 %{customdata}<br>真实销售额 %{y:.0f}<extra></extra>"
+        }] : []),
+        {
+          x: [payload.today_date, payload.tomorrow_date],
+          y: [payload.today_sales, payload.tomorrow_pred],
+          mode: "lines",
+          name: "今日-明日",
+          line: { width: 2, dash: "dot", color: "#666" },
+          showlegend: false
+        },
+        {
+          x: payload.dates_last_hist,
+          y: payload.y_last_hist,
+          mode: "lines+markers",
+          name: "去年同期",
+          visible: "legendonly",
+          line: { width: 2, dash: "dashdot", color: "#999" },
+          marker: { size: 5, symbol: "triangle-up" }
+        },
+        {
+          x: payload.dates_last_future,
+          y: payload.y_last_future,
+          mode: "lines+markers",
+          name: "去年同期未来",
+          visible: "legendonly",
+          line: { width: 2, dash: "dot", color: "#b7b7b7" },
+          marker: { size: 5, symbol: "triangle-up" }
+        },
+        {
+          x: payload.precip_dates,
+          y: payload.precip_values,
+          type: "bar",
+          name: "降水量",
+          marker: { color: "rgba(17, 42, 153, 0.4)", line: { color: "#112A99", width: 1 } },
+          xaxis: "x2",
+          yaxis: "y2"
+        }
+      ];
+
+      const layout = {
+        font: { family: "Space Grotesk, Noto Sans SC, sans-serif", size: 12, color: "#222" },
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "rgba(0,0,0,0)",
+        legend: { orientation: "h", y: -0.18, x: 0, xanchor: "left" },
+        hovermode: "closest",
+        grid: { rows: 2, columns: 1, pattern: "independent", roworder: "top to bottom" },
+        xaxis: {
+          range: [rangeStart, rangeEnd],
+          tickmode: "array",
+          tickvals: tickVals,
+          ticktext: tickText,
+          ticks: "outside",
+          tickfont: { size: 11 },
+          tickangle: -35,
+          automargin: true
+        },
+        yaxis: { title: "销售额", domain: [0.32, 1] },
+        xaxis2: {
+          range: [rangeStart, rangeEnd],
+          matches: "x",
+          tickmode: "array",
+          tickvals: tickVals,
+          ticktext: tickText,
+          ticks: "outside",
+          tickfont: { size: 10 },
+          tickangle: -35,
+          automargin: true
+        },
+        xaxis3: {
+          overlaying: "x",
+          side: "top",
+          showticklabels: false
+        },
+        yaxis2: { title: "降水量(毫米)", domain: [0, 0.25] },
+        shapes: [
+          { type: "line", x0: payload.today_date, x1: payload.today_date, y0: 0, y1: 1, xref: "x", yref: "paper", line: { dash: "dash", color: "rgba(0,0,0,0.3)" } },
+          { type: "line", x0: payload.tomorrow_date, x1: payload.tomorrow_date, y0: 0, y1: 1, xref: "x", yref: "paper", line: { dash: "dash", color: "rgba(0,0,0,0.3)" } },
+          ...(pendingAnomalies && pendingAnomalies.length ? pendingAnomalies.map((d) => ({
+            type: "line",
+            x0: d.date,
+            x1: d.date,
+            y0: 0,
+            y1: 1,
+            xref: "x",
+            yref: "paper",
+            line: { dash: "dot", color: "rgba(255,77,79,0.6)" }
+          })) : [])
+        ],
+        annotations: [
+          buildHolidayPointAnnotation(payload.holiday_adjustment, payload.tomorrow_date, payload.tomorrow_pred)
+        ].filter(Boolean),
+        shapes: buildHolidayShapes(payload.holiday_factor_dates || [], rangeStart, rangeEnd),
+        margin: { t: 18, l: 50, r: 20, b: 90 }
+      };
+
+      function buildHolidayShapes(hfDates, visStart, visEnd) {
+        const typeColor = {
+          "post_holiday": "rgba(100,140,255,0.35)",
+        };
+        const defaultColor = "rgba(230,130,0,0.35)";
+        return (hfDates || [])
+          .filter(hf => hf.date >= visStart && hf.date <= visEnd)
+          .map(hf => ({
+            type: "line",
+            x0: hf.date, x1: hf.date,
+            y0: 0, y1: 1, yref: "paper",
+            line: {
+              color: typeColor[hf.context_type] || defaultColor,
+              width: 1.5,
+              dash: "dot"
+            },
+            label: {
+              text: hf.label,
+              font: { size: 9, color: "#7a4a00" },
+              textposition: "top",
+              yanchor: "top"
+            }
+          }));
+      }
+
+      function updateChartRange(days) {
+        const endDate = new Date(rangeEnd + "T00:00:00");
+        const startDate = new Date(endDate);
+        startDate.setDate(startDate.getDate() - days);
+        const newStart = startDate.toISOString().slice(0, 10);
+        const newShapes = buildHolidayShapes(payload.holiday_factor_dates || [], newStart, rangeEnd);
+        Plotly.relayout("chart", {
+          "xaxis.range": [newStart, rangeEnd],
+          "xaxis2.range": [newStart, rangeEnd],
+          shapes: newShapes
+        });
+      }
+
+      const chartCard = document.getElementById("chart-card");
+      const dockTabs = Array.from(document.querySelectorAll("[data-dock-tab]"));
+      const dockPanels = Array.from(document.querySelectorAll("[data-dock-panel]"));
+      const categoryWorkspaceForm = document.getElementById("category-workspace-form");
+      const categoryWorkspaceFrame = document.getElementById("category-workspace-frame");
+      const skuWorkspaceFrame = document.getElementById("sku-workspace-frame");
+      const recommendationWorkspaceFrame = document.getElementById("recommendation-workspace-frame");
+      const categoryEmpty = document.getElementById("category-empty");
+      const skuEmpty = document.getElementById("sku-empty");
+      const recommendationEmpty = document.getElementById("recommendation-empty");
+      const categoryLoadingOverlay = document.getElementById("category-loading-overlay");
+      const workspaceStatus = document.getElementById("workspace-status");
+      const overviewChart = document.getElementById("chart");
+      const confirmedTotalInput = document.getElementById("confirmed-total");
+      const confirmedTotalDisplay = document.getElementById("confirmed-total-display");
+      const confirmedTotalPill = document.getElementById("confirmed-total-pill");
+      const storePlusBtn = document.getElementById("store-plus-btn");
+      const storeMinusBtn = document.getElementById("store-minus-btn");
+      const sideModes = Array.from(document.querySelectorAll("[data-side-mode]"));
+      const categorySummaryTotal = document.getElementById("category-summary-total");
+      const categorySummaryLastWeek = document.getElementById("category-summary-lastweek");
+      const categorySummaryNote = document.getElementById("category-summary-note");
+      const categoryFocusPill = document.getElementById("category-focus-pill");
+      const categoryDonutChart = document.getElementById("category-donut-chart");
+      const categoryAuditBadge = document.getElementById("category-audit-badge");
+      const categoryAuditText = document.getElementById("category-audit-text");
+      const categoryAuditTooltip = document.getElementById("category-audit-tooltip");
+      const categoryAuditBadgeInline = document.getElementById("category-audit-badge-inline");
+      const categoryAuditTextInline = document.getElementById("category-audit-text-inline");
+      const categoryAuditTooltipInline = document.getElementById("category-audit-tooltip-inline");
+      const aiAdviceToggle = document.getElementById("ai-advice-toggle");
+      const aiAdvicePanel = document.getElementById("ai-advice-panel");
+      const aiAdviceToggleArrow = document.getElementById("ai-advice-toggle-arrow");
+      const skuFocusPill = document.getElementById("sku-focus-pill");
+      const skuDonutChart = document.getElementById("sku-donut-chart");
+      const skuSummaryTotal = document.getElementById("sku-summary-total");
+      const skuSummaryTarget = document.getElementById("sku-summary-target");
+      const skuSummaryNote = document.getElementById("sku-summary-note");
+      let latestCategorySummary = null;
+      let latestSkuSummary = null;
+      let categoryDonutHoverIndex = null;
+      let skuDonutHoverIndex = null;
+
+      function formatMoneyCompact(value) {
+        if (value == null || Number.isNaN(Number(value))) return "—";
+        return Math.round(Number(value)).toLocaleString("zh-CN") + " 元";
+      }
+
+      function setSideMode(name) {
+        sideModes.forEach((section) => {
+          section.classList.toggle("is-active", section.dataset.sideMode === name);
+        });
+        if (name !== "category" && name !== "overview") {
+          updateCategoryAuditBadge(null);
+        }
+      }
+
+      function setAiAdviceOpen(isOpen) {
+        if (!aiAdviceToggle || !aiAdvicePanel || !aiAdviceToggleArrow) return;
+        aiAdvicePanel.classList.toggle("is-open", !!isOpen);
+        aiAdviceToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        aiAdviceToggleArrow.textContent = isOpen ? "▲" : "▼";
+      }
+
+      function updateCategoryAuditBadge(audit) {
+        [
+          [categoryAuditBadge, categoryAuditText, categoryAuditTooltip],
+          [categoryAuditBadgeInline, categoryAuditTextInline, categoryAuditTooltipInline],
+        ].forEach((items) => {
+          const badge = items[0];
+          const text = items[1];
+          const tooltip = items[2];
+          if (!badge || !text || !tooltip) return;
+          badge.classList.remove("is-show", "is-high", "is-low");
+          if (!audit || !audit.verdict) {
+            text.textContent = "";
+            tooltip.textContent = "";
+            return;
+          }
+          text.textContent = `AI审核：${audit.verdict}`;
+          tooltip.textContent = audit.detail || "AI 未提供详细说明";
+          badge.classList.add("is-show");
+          if (audit.verdict === "偏高") {
+            badge.classList.add("is-high");
+          } else if (audit.verdict === "偏低") {
+            badge.classList.add("is-low");
+          }
+        });
+      }
+
+      function renderCategorySideSummary(summary) {
+        latestCategorySummary = summary || null;
+        if (!categorySummaryTotal || !categorySummaryLastWeek || !categorySummaryNote || !categoryDonutChart) return;
+        const categorySidePanel = categoryDonutChart.closest('[data-side-mode]');
+        if (categorySidePanel && !categorySidePanel.classList.contains("is-active")) return;
+        if (!summary || !Array.isArray(summary.rows) || !summary.rows.length) {
+          categorySummaryTotal.textContent = "—";
+          categorySummaryLastWeek.textContent = "—";
+          categorySummaryNote.textContent = "确认 GMV 后，这里会展示当前品类结构。";
+          updateCategoryAuditBadge(null);
+          if (categoryFocusPill) categoryFocusPill.style.display = "none";
+          Plotly.purge(categoryDonutChart);
+          categoryDonutHoverIndex = null;
+          return;
+        }
+
+        const total = Number(summary.total_gmv || 0);
+        const lastWeek = Number(summary.last_week_gmv || 0);
+        categorySummaryTotal.textContent = formatMoneyCompact(total);
+        categorySummaryLastWeek.textContent = formatMoneyCompact(lastWeek);
+        if (summary.current_audit && summary.current_audit.verdict) {
+          categorySummaryNote.textContent = `AI审核：${summary.current_audit.verdict}。${summary.current_audit.detail || ""}`;
+        } else {
+          categorySummaryNote.textContent = "环形图展示各品类在当前预测 GMV 中的组成比例。";
+        }
+        updateCategoryAuditBadge(summary.current_audit || null);
+
+        if (categoryFocusPill) {
+          const focusName = String(summary.current_category || "").trim();
+          if (focusName) {
+            const focusRow = (summary.rows || []).find((item) => String(item.category || "").trim() === focusName);
+            const focusPct = Number((focusRow || {}).share || 0) * 100;
+            categoryFocusPill.textContent = focusPct > 0 ? `当前查看：${focusName} · ${focusPct.toFixed(1)}%` : `当前查看：${focusName}`;
+            categoryFocusPill.style.display = "inline-flex";
+          } else {
+            categoryFocusPill.style.display = "none";
+          }
+        }
+
+        const rows = (summary.rows || []).slice().sort((a, b) => Number(b.adjusted_gmv || 0) - Number(a.adjusted_gmv || 0));
+        const labels = rows.map((item) => item.category);
+        const values = rows.map((item) => Number(item.adjusted_gmv || 0));
+        const activeCategory = String(summary.current_category || "").trim();
+        const activeFloor = total > 0 ? Math.max(total * 0.006, 1) : 1;
+        const displayValues = rows.map((item) => {
+          const actual = Number(item.adjusted_gmv || 0);
+          return String(item.category || "").trim() === activeCategory ? Math.max(actual, activeFloor) : actual;
+        });
+        const colors = rows.map((item, index) => {
+          if (String(item.category || "").trim() === activeCategory) return "#112A99";
+          const palette = ["#8AA4FF", "#B7C7FF", "#D5E0FF", "#7C90D9", "#C5D2F6", "#9EB5FF"];
+          return palette[index % palette.length];
+        });
+        const basePull = rows.map((item) => String(item.category || "").trim() === activeCategory ? 0.05 : 0);
+
+        Plotly.newPlot(categoryDonutChart, [{
+          type: "pie",
+          labels,
+          values: displayValues,
+          customdata: values,
+          hole: 0.62,
+          sort: false,
+          pull: basePull,
+          textinfo: "percent",
+          textposition: "inside",
+          marker: { colors, line: { color: "#ffffff", width: 2 } },
+          hovertemplate: "%{label}<br>GMV %{customdata:.0f} 元<br>占比 %{percent}<extra></extra>"
+        }], {
+          margin: { t: 8, r: 8, b: 8, l: 8 },
+          showlegend: true,
+          legend: { orientation: "h", y: -0.12, x: 0, font: { size: 10 } },
+          paper_bgcolor: "rgba(0,0,0,0)",
+          plot_bgcolor: "rgba(0,0,0,0)",
+          font: { family: "Space Grotesk, Noto Sans SC, sans-serif", size: 11, color: "#222" },
+          annotations: [{
+            text: `${Math.round(total).toLocaleString("zh-CN")}<br><span style="font-size:11px;color:#6d6b67;">总 GMV</span>`,
+            showarrow: false,
+            x: 0.5,
+            y: 0.5
+          }]
+        }, { displayModeBar: false, responsive: true });
+        categoryDonutHoverIndex = null;
+        categoryDonutChart.on("plotly_hover", (event) => {
+          if (!event || !event.points || !event.points.length) return;
+          const pointIndex = Number(event.points[0].pointNumber);
+          if (Number.isNaN(pointIndex) || categoryDonutHoverIndex === pointIndex) return;
+          categoryDonutHoverIndex = pointIndex;
+          const hoverPull = basePull.map((value, index) => index === pointIndex ? Math.max(Number(value || 0), 0.14) : value);
+          Plotly.restyle(categoryDonutChart, { pull: [hoverPull] }, [0]);
+        });
+        categoryDonutChart.on("plotly_unhover", () => {
+          categoryDonutHoverIndex = null;
+          Plotly.restyle(categoryDonutChart, { pull: [basePull] }, [0]);
+        });
+      }
+
+      function renderSkuSideSummary(summary) {
+        latestSkuSummary = summary || null;
+        if (!skuSummaryTotal || !skuSummaryTarget || !skuSummaryNote || !skuDonutChart) return;
+        const skuSidePanel = skuDonutChart.closest('[data-side-mode]');
+        if (skuSidePanel && !skuSidePanel.classList.contains("is-active")) return;
+        if (!summary || !Array.isArray(summary.rows) || !summary.rows.length) {
+          skuSummaryTotal.textContent = "—";
+          skuSummaryTarget.textContent = "—";
+          skuSummaryNote.textContent = "从品类页点进 SKU 后，这里会展示当前 SKU 结构。";
+          if (skuFocusPill) skuFocusPill.style.display = "none";
+          Plotly.purge(skuDonutChart);
+          skuDonutHoverIndex = null;
+          return;
+        }
+
+        const total = Number(summary.total_gmv || 0);
+        const target = Number(summary.target_gmv || 0);
+        skuSummaryTotal.textContent = formatMoneyCompact(total);
+        skuSummaryTarget.textContent = target > 0 ? formatMoneyCompact(target) : "—";
+        skuSummaryNote.textContent = total > 0
+          ? "环形图展示当前品类下各 SKU 调整后 GMV 的组成比例。"
+          : "当前品类 SKU GMV 均为 0，饼图仅用于显示 SKU 占位构成。";
+
+        if (skuFocusPill) {
+          const focusName = String(summary.current_sku || "").trim();
+          if (focusName) {
+            const focusRow = (summary.rows || []).find((item) => String(item.name || "").trim() === focusName);
+            const focusPct = Number((focusRow || {}).share || 0) * 100;
+            skuFocusPill.textContent = focusPct > 0 ? `当前查看：${focusName} · ${focusPct.toFixed(1)}%` : `当前查看：${focusName}`;
+            skuFocusPill.style.display = "inline-flex";
+          } else {
+            skuFocusPill.style.display = "none";
+          }
+        }
+
+        const activeSku = String(summary.current_sku || "").trim();
+        const allRows = (summary.rows || []).slice();
+        const rows = allRows.slice(0, 8);
+        if (activeSku && !rows.some((item) => String(item.name || "").trim() === activeSku)) {
+          const activeRow = allRows.find((item) => String(item.name || "").trim() === activeSku);
+          if (activeRow) rows.push(activeRow);
+        }
+        const labels = rows.map((item) => item.name);
+        const values = rows.map((item) => Number(item.adjusted_gmv || 0));
+        const activeFloor = total > 0 ? Math.max(total * 0.006, 1) : 1;
+        const displayValues = rows.map((item) => {
+          const actual = Number(item.adjusted_gmv || 0);
+          if (total <= 0) return 1;
+          return String(item.name || "").trim() === activeSku ? Math.max(actual, activeFloor) : actual;
+        });
+        const colors = rows.map((item, index) => {
+          if (String(item.name || "").trim() === activeSku) return "#112A99";
+          const palette = ["#8AA4FF", "#B7C7FF", "#D5E0FF", "#7C90D9", "#C5D2F6", "#9EB5FF", "#94A8E6", "#CAD5F8"];
+          return palette[index % palette.length];
+        });
+        const basePull = rows.map((item) => String(item.name || "").trim() === activeSku ? 0.05 : 0);
+
+        Plotly.newPlot(skuDonutChart, [{
+          type: "pie",
+          labels,
+          values: displayValues,
+          customdata: values,
+          hole: 0.62,
+          sort: false,
+          pull: basePull,
+          textinfo: total > 0 ? "percent" : "label",
+          textposition: "inside",
+          marker: { colors, line: { color: "#ffffff", width: 2 } },
+          hovertemplate: "%{label}<br>GMV %{customdata:.0f} 元<br>占比 %{percent}<extra></extra>"
+        }], {
+          margin: { t: 8, r: 8, b: 8, l: 8 },
+          showlegend: true,
+          legend: { orientation: "h", y: -0.12, x: 0, font: { size: 10 } },
+          paper_bgcolor: "rgba(0,0,0,0)",
+          plot_bgcolor: "rgba(0,0,0,0)",
+          font: { family: "Space Grotesk, Noto Sans SC, sans-serif", size: 11, color: "#222" },
+          annotations: [{
+            text: `${Math.round(total).toLocaleString("zh-CN")}<br><span style="font-size:11px;color:#6d6b67;">SKU GMV</span>`,
+            showarrow: false,
+            x: 0.5,
+            y: 0.5
+          }]
+        }, { displayModeBar: false, responsive: true });
+        skuDonutHoverIndex = null;
+        skuDonutChart.on("plotly_hover", (event) => {
+          if (!event || !event.points || !event.points.length) return;
+          const pointIndex = Number(event.points[0].pointNumber);
+          if (Number.isNaN(pointIndex) || skuDonutHoverIndex === pointIndex) return;
+          skuDonutHoverIndex = pointIndex;
+          const hoverPull = basePull.map((value, index) => index === pointIndex ? Math.max(Number(value || 0), 0.14) : value);
+          Plotly.restyle(skuDonutChart, { pull: [hoverPull] }, [0]);
+        });
+        skuDonutChart.on("plotly_unhover", () => {
+          skuDonutHoverIndex = null;
+          Plotly.restyle(skuDonutChart, { pull: [basePull] }, [0]);
+        });
+      }
+
+      if (aiAdviceToggle) {
+        aiAdviceToggle.addEventListener("click", () => {
+          const isOpen = aiAdvicePanel && aiAdvicePanel.classList.contains("is-open");
+          setAiAdviceOpen(!isOpen);
+        });
+      }
+
+      setAiAdviceOpen(false);
+
+      function notifyEmbeddedFrame(frame, panelName) {
+        if (!frame || frame.style.display === "none" || !frame.contentWindow) return;
+        const payload = { type: "workspace-visible", panel: panelName };
+        requestAnimationFrame(() => frame.contentWindow.postMessage(payload, "*"));
+        setTimeout(() => {
+          if (frame.contentWindow) {
+            frame.contentWindow.postMessage(payload, "*");
+          }
+        }, 120);
+      }
+
+      function setDockTab(name) {
+        dockTabs.forEach((tab) => tab.classList.toggle("is-active", tab.dataset.dockTab === name));
+        dockPanels.forEach((panel) => panel.classList.toggle("is-active", panel.dataset.dockPanel === name));
+        setSideMode(name === "category" ? "category" : (name === "sku" ? "sku" : "overview"));
+        requestAnimationFrame(() => {
+          if (name === "overview" && overviewChart && overviewChart.data) {
+            Plotly.Plots.resize(overviewChart);
+          }
+          if (name === "category" && latestCategorySummary) {
+            renderCategorySideSummary(latestCategorySummary);
+          }
+          if (name === "sku" && latestSkuSummary) {
+            renderSkuSideSummary(latestSkuSummary);
+          }
+          syncKnownFrameHeights();
+          if (name === "category") {
+            notifyEmbeddedFrame(categoryWorkspaceFrame, "category");
+          } else if (name === "sku") {
+            notifyEmbeddedFrame(skuWorkspaceFrame, "sku");
+          } else if (name === "recommendation") {
+            notifyEmbeddedFrame(recommendationWorkspaceFrame, "recommendation");
+          }
+        });
+      }
+
+      function syncFrameHeight(frame, explicitHeight) {
+        if (!frame) return;
+        let nextHeight = explicitHeight;
+        if (!nextHeight) {
+          try {
+            const doc = frame.contentWindow && frame.contentWindow.document;
+            if (doc) {
+              nextHeight = Math.max(
+                doc.documentElement ? doc.documentElement.scrollHeight : 0,
+                doc.body ? doc.body.scrollHeight : 0
+              );
+            }
+          } catch (error) {
+            nextHeight = null;
+          }
+        }
+        if (!nextHeight) return;
+        const safeHeight = Math.max(360, Math.ceil(Number(nextHeight)));
+        frame.style.height = safeHeight + "px";
+      }
+
+      function syncKnownFrameHeights() {
+        syncFrameHeight(categoryWorkspaceFrame);
+        syncFrameHeight(skuWorkspaceFrame);
+        syncFrameHeight(recommendationWorkspaceFrame);
+      }
+
+      dockTabs.forEach((tab) => {
+        tab.addEventListener("click", () => setDockTab(tab.dataset.dockTab));
+      });
+
+      if (categoryWorkspaceForm) {
+        categoryWorkspaceForm.addEventListener("submit", () => {
+          setDockTab("category");
+          if (categoryLoadingOverlay) categoryLoadingOverlay.classList.add("active");
+          if (workspaceStatus) workspaceStatus.textContent = "正在预计算品类与 SKU 预测结果并写入缓存…";
+        });
+      }
+
+      if (categoryWorkspaceFrame) {
+        categoryWorkspaceFrame.addEventListener("load", () => {
+          if (categoryLoadingOverlay) categoryLoadingOverlay.classList.remove("active");
+          categoryWorkspaceFrame.style.display = "block";
+          if (categoryEmpty) categoryEmpty.style.display = "none";
+          if (workspaceStatus) workspaceStatus.textContent = "品类预测与 SKU 缓存已就绪。点击品类内的“查看 SKU”会直接加载已缓存结果。";
+          syncFrameHeight(categoryWorkspaceFrame);
+          notifyEmbeddedFrame(categoryWorkspaceFrame, "category");
+        });
+      }
+
+      if (skuWorkspaceFrame) {
+        skuWorkspaceFrame.addEventListener("load", () => {
+          skuWorkspaceFrame.style.display = "block";
+          if (skuEmpty) skuEmpty.style.display = "none";
+          syncFrameHeight(skuWorkspaceFrame);
+          notifyEmbeddedFrame(skuWorkspaceFrame, "sku");
+        });
+      }
+
+      if (recommendationWorkspaceFrame) {
+        recommendationWorkspaceFrame.addEventListener("load", () => {
+          recommendationWorkspaceFrame.style.display = "block";
+          if (recommendationEmpty) recommendationEmpty.style.display = "none";
+          syncFrameHeight(recommendationWorkspaceFrame);
+          notifyEmbeddedFrame(recommendationWorkspaceFrame, "recommendation");
+        });
+      }
+
+      window.addEventListener("message", (event) => {
+        if (!event || !event.data || typeof event.data !== "object") return;
+        if (event.data.type === "embed-height") {
+          const height = Number(event.data.height || 0);
+          if (event.source === (categoryWorkspaceFrame && categoryWorkspaceFrame.contentWindow)) {
+            syncFrameHeight(categoryWorkspaceFrame, height);
+          } else if (event.source === (skuWorkspaceFrame && skuWorkspaceFrame.contentWindow)) {
+            syncFrameHeight(skuWorkspaceFrame, height);
+          } else if (event.source === (recommendationWorkspaceFrame && recommendationWorkspaceFrame.contentWindow)) {
+            syncFrameHeight(recommendationWorkspaceFrame, height);
+          }
+          return;
+        }
+        if (event.data.type === "open-sku-workspace" && event.data.url && skuWorkspaceFrame) {
+          skuWorkspaceFrame.src = event.data.url;
+          setDockTab("sku");
+          if (workspaceStatus) workspaceStatus.textContent = "SKU销量预测已切换到当前品类明细。";
+          return;
+        }
+        if (event.data.type === "open-order-recommendation" && event.data.url && recommendationWorkspaceFrame) {
+          recommendationWorkspaceFrame.src = event.data.url;
+          setDockTab("recommendation");
+          if (workspaceStatus) workspaceStatus.textContent = "已生成建议订货量，可直接查看计算过程。";
+          return;
+        }
+        if (event.data.type === "order-plan-updated") {
+          if (categoryWorkspaceFrame && categoryWorkspaceFrame.contentWindow) {
+            categoryWorkspaceFrame.contentWindow.postMessage(event.data, "*");
+          }
+          if (workspaceStatus) workspaceStatus.textContent = "SKU 调整已同步回品类汇总。";
+          return;
+        }
+        if (event.data.type === "category-summary-updated") {
+          renderCategorySideSummary(event.data.summary || null);
+          return;
+        }
+        if (event.data.type === "sku-summary-updated") {
+          renderSkuSideSummary(event.data.summary || null);
+        }
+      });
+
+      function showChart() {
+        if (chartCard) chartCard.classList.add("show");
+        Plotly.newPlot("chart", traces, layout, { displayModeBar: false, responsive: true });
+        document.querySelectorAll(".range-day-btn").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            document.querySelectorAll(".range-day-btn").forEach(function(b) {
+              b.style.background = "#fff";
+              b.style.color = "#112A99";
+              b.style.borderColor = "rgba(17,42,153,0.18)";
+            });
+            this.style.background = "#112A99";
+            this.style.color = "#fff";
+            this.style.borderColor = "rgba(17,42,153,0.5)";
+            updateChartRange(parseInt(this.dataset.days));
+          });
+        });
+      }
+
+      function syncStoreForecastPoint() {
+        if (!confirmedTotalInput) return;
+        const nextValue = Number(confirmedTotalInput.value || 0);
+        const nextLabel = formatMoneyCompact(nextValue);
+        if (confirmedTotalDisplay) confirmedTotalDisplay.textContent = nextLabel;
+        if (confirmedTotalPill) confirmedTotalPill.textContent = nextLabel;
+        if (!overviewChart || !overviewChart.data) return;
+        overviewChart.data.forEach((trace) => {
+          if (trace && trace.name === "明日预测销售额") {
+            trace.y = [nextValue];
+          }
+          if (trace && trace.name === "今日-明日" && Array.isArray(trace.y) && trace.y.length >= 2) {
+            trace.y = [trace.y[0], nextValue];
+          }
+        });
+        Plotly.redraw(overviewChart);
+      }
+
+      function adjustStoreConfirmed(scalePct) {
+        if (!confirmedTotalInput) return;
+        const factor = 1 + scalePct / 100;
+        const current = Number(confirmedTotalInput.value || 0);
+        confirmedTotalInput.value = Math.max(0, (current * factor)).toFixed(2);
+        syncStoreForecastPoint();
+      }
+
+      window.addEventListener("resize", () => {
+        if (overviewChart && overviewChart.data) {
+          Plotly.Plots.resize(overviewChart);
+        }
+        syncKnownFrameHeights();
+      });
+
+      showChart();
+
+      if (confirmedTotalInput) {
+        confirmedTotalInput.addEventListener("input", syncStoreForecastPoint);
+      }
+      if (storePlusBtn) storePlusBtn.addEventListener("click", () => adjustStoreConfirmed(5));
+      if (storeMinusBtn) storeMinusBtn.addEventListener("click", () => adjustStoreConfirmed(-5));
+
+      const anomalyOverlay = document.getElementById("anomaly-overlay");
+      const anomalyForm = document.getElementById("anomaly-form");
+      const anomalyDate = document.getElementById("anomaly-date");
+      const anomalyReason = document.getElementById("anomaly-reason");
+      const anomalyNote = document.getElementById("anomaly-note");
+      const anomalyActual = document.getElementById("anomaly-actual");
+      const anomalyPred = document.getElementById("anomaly-pred");
+      const anomalyErrorPct = document.getElementById("anomaly-error-pct");
+      const anomalyTip = document.getElementById("anomaly-tip");
+
+      function renderAnomalyOptions() {
+        if (!pendingAnomalies || !pendingAnomalies.length || !anomalyDate) return;
+        anomalyDate.innerHTML = pendingAnomalies
+          .map((d) => `<option value="${d.date}">${d.date}（误差 ${d.error_pct}%）</option>`)
+          .join("");
+        updateAnomalyFields(pendingAnomalies[0]);
+      }
+
+      function updateAnomalyFields(item) {
+        if (!item) return;
+        if (anomalyActual) anomalyActual.value = item.actual;
+        if (anomalyPred) anomalyPred.value = item.pred;
+        if (anomalyErrorPct) anomalyErrorPct.value = item.error_pct;
+        if (anomalyTip) {
+          anomalyTip.textContent = `真实 ${item.actual} / 预测 ${item.pred} / 误差 ${item.error_pct}%`;
+        }
+      }
+
+      if (anomalyDate) {
+        anomalyDate.addEventListener("change", () => {
+          const pick = pendingAnomalies.find((d) => d.date === anomalyDate.value);
+          updateAnomalyFields(pick);
+        });
+      }
+
+      if (anomalyForm) {
+        anomalyForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const reasonVal = anomalyReason ? anomalyReason.value : "";
+          const noteVal = anomalyNote ? anomalyNote.value.trim() : "";
+          if (!reasonVal) {
+            alert("请选择原因");
+            return;
+          }
+          if (reasonVal === "自定义" && !noteVal) {
+            alert("自定义原因需要填写备注");
+            return;
+          }
+          const formData = new FormData(anomalyForm);
+          try {
+            const res = await fetch(anomalyForm.action, { method: "POST", body: formData });
+            const data = await res.json();
+            if (!data.ok) {
+              alert("提交失败，请重试");
+              return;
+            }
+            const selectedDate = anomalyDate ? anomalyDate.value : "";
+            pendingAnomalies = (pendingAnomalies || []).filter((d) => d.date !== selectedDate);
+            if (!pendingAnomalies.length) {
+              if (anomalyOverlay) anomalyOverlay.classList.remove("active");
+              return;
+            }
+            renderAnomalyOptions();
+          } catch (err) {
+            alert("提交失败，请重试");
+          }
+        });
+      }
+
+      if (pendingAnomalies && pendingAnomalies.length && anomalyOverlay) {
+        anomalyOverlay.classList.add("active");
+        renderAnomalyOptions();
+      }
+
+    </script>
+  </body>
+</html>

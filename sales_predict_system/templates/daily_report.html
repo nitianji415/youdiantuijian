@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=2">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI 店长 · 经营看板</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <style>
+      :root{--bg:#f2f7ff;--card:#fff;--muted:#6d6b67;--text:#1a1a18;--accent:#112A99;--border:#e7e4df;--shadow:0 18px 50px rgba(17,16,15,0.08);--radius:16px;--green:#1e8e3e;--red:#c0392b;}
+      *{box-sizing:border-box;}
+      body{margin:0;font-family:"Space Grotesk","Noto Sans SC",sans-serif;color:var(--text);background:var(--bg);}
+      .shell{max-width:1340px;margin:0 auto;padding:22px;}
+      .topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(255,255,255,.72);border-radius:20px;padding:12px 18px;box-shadow:var(--shadow);border:1px solid var(--border);position:sticky;top:12px;z-index:100;backdrop-filter:blur(14px);}
+      .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;color:var(--text);}
+      .brand-logo{height:38px;}
+      .topbar-links{margin-left:auto;display:flex;gap:7px;flex-wrap:wrap;align-items:center;}
+      .top-user{color:var(--muted);font-size:13px;margin-right:2px;}
+      .top-link{display:inline-flex;align-items:center;padding:7px 12px;border-radius:999px;text-decoration:none;color:#fff;font-size:12px;font-weight:700;border:1px solid rgba(17,42,153,.5);background:#112A99;}
+      .top-link.is-current{background:#fff;color:#112A99;}
+      h1{font-size:22px;margin:18px 0 2px;}
+      .muted{color:var(--muted);font-size:13px;}
+      .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-top:16px;}
+      .head-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;}
+      input[type=date]{font-family:inherit;border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:14px;background:#fff;}
+      .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:16px;}
+      .kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;box-shadow:var(--shadow);}
+      .kpi h4{margin:0 0 6px;font-size:12px;color:var(--muted);font-weight:500;}
+      .kpi .v{font-size:22px;font-weight:700;}
+      .kpi .d{font-size:12px;font-weight:700;margin-top:4px;}
+      .up{color:var(--green);} .down{color:var(--red);}
+      .charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;}
+      .chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;}
+      .chart-card h3{margin:0 0 8px;font-size:15px;}
+      .plot{width:100%;height:300px;}
+      table{width:100%;border-collapse:collapse;font-size:13px;}
+      th,td{padding:8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;}
+      th:first-child,td:first-child{text-align:left;}
+      thead th{color:var(--muted);font-weight:600;font-size:12px;}
+      .ai-card{background:linear-gradient(180deg,#f6f8ff,#fff);border:1px solid #cdd8f5;}
+      .ai-head{display:flex;align-items:center;gap:10px;}
+      .ai-badge{background:#112A99;color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px;}
+      .ai-text{margin-top:12px;font-size:14px;line-height:1.85;white-space:pre-wrap;color:#23314f;}
+      .spin{display:inline-block;width:16px;height:16px;border:2px solid #c8d4f5;border-top-color:#112A99;border-radius:50%;animation:r .8s linear infinite;vertical-align:middle;}
+      @keyframes r{to{transform:rotate(360deg);}}
+      .tables{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:16px;}
+      .err{background:#fdecea;color:#c0392b;border-radius:12px;padding:10px 14px;margin-top:12px;}
+      @media(max-width:1000px){.kpis{grid-template-columns:repeat(3,1fr);}.charts,.tables{grid-template-columns:1fr;}}
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="topbar">
+        <a class="brand" href="{{ url_for('index') }}"><img class="brand-logo" src="{{ url_for('static', filename='logo2.png') }}" alt="logo"></a>
+        <div class="topbar-links">
+          {% if current_user %}<span class="top-user">当前用户：{{ current_user }}</span>{% endif %}
+          <a class="top-link" href="{{ url_for('index') }}">首页</a>
+          {% if current_is_admin %}<a class="top-link" href="{{ url_for('admin_users_page') }}">系统配置</a>{% endif %}
+          <a class="top-link is-current" href="{{ url_for('daily_report_page') }}">AI 店长</a>
+          <a class="top-link" href="{{ url_for('annotations_page') }}">异常记录</a>
+          <a class="top-link" href="{{ url_for('train_status') }}">训练进度</a>
+          <a class="top-link" href="{{ url_for('logout') }}">退出登录</a>
+        </div>
+      </div>
+
+      <div class="head-row">
+        <div style="flex:1;min-width:200px;">
+          <h1>AI 店长 · 经营看板</h1>
+          <p class="muted" id="sub">加载最近经营数据中…</p>
+        </div>
+        <label class="muted">查看日期 <input type="date" id="report-date"></label>
+      </div>
+
+      <div id="err" style="display:none;" class="err"></div>
+
+      <!-- KPI -->
+      <div class="kpis" id="kpis"></div>
+
+      <!-- AI 经营分析 -->
+      <div class="card ai-card">
+        <div class="ai-head"><span class="ai-badge">AI 经营分析</span><span class="muted" id="ai-status"></span></div>
+        <div class="ai-text" id="ai-text"></div>
+      </div>
+
+      <!-- 图表 -->
+      <div class="charts">
+        <div class="chart-card"><h3>营业额近 30 天趋势</h3><div class="plot" id="c-gmv"></div></div>
+        <div class="chart-card"><h3>当日品类结构</h3><div class="plot" id="c-cat"></div></div>
+        <div class="chart-card"><h3>分时段销售（今日 vs 近7天均）</h3><div class="plot" id="c-hour"></div></div>
+        <div class="chart-card"><h3>主力品类近 7 天趋势</h3><div class="plot" id="c-trend"></div></div>
+      </div>
+
+      <!-- 表格 -->
+      <div class="tables">
+        <div class="chart-card"><h3>当日 Top 商品</h3><div id="t-sku"></div></div>
+        <div class="chart-card"><h3>复购率亮点（顾客回头买）</h3><div id="t-rep"></div></div>
+      </div>
+    </div>
+
+    <script>
+      const fmt = n => (n==null||isNaN(n)) ? "—" : Number(n).toLocaleString("zh-CN",{maximumFractionDigits:0});
+      const pct = n => (n==null||isNaN(n)) ? "—" : (n>0?"+":"")+Number(n).toFixed(1)+"%";
+      const arrow = n => (n==null||isNaN(n)) ? "" : (n>=0?"<span class='up'>▲ ":"<span class='down'>▼ ")+pct(n)+"</span>";
+      const WD = ["周一","周二","周三","周四","周五","周六","周日"];
+      function wdLabel(iso){ const d=new Date(iso+"T00:00:00"); return WD[(d.getDay()+6)%7]; }
+
+      function setErr(m){ const e=document.getElementById("err"); if(m){e.style.display="block";e.textContent=m;} else {e.style.display="none";} }
+
+      async function loadOverview(dateStr){
+        setErr("");
+        let url = "{{ url_for('report.daily_report_overview') }}";
+        if(dateStr) url += "?date="+encodeURIComponent(dateStr);
+        const res = await fetch(url);
+        const j = await res.json();
+        if(!j.ok){ setErr(j.error||"加载失败"); return; }
+        const date = j.date, d = j.data;
+        document.getElementById("report-date").value = date;
+        document.getElementById("sub").textContent = "数据日期 "+date+"（"+wdLabel(date)+"）· 综合最近经营表现";
+        renderKPIs(d.summary && d.summary[0] || {});
+        renderGMV(d.gmv_trend||[], date);
+        renderCategory(d.category||[]);
+        renderHourly(d.hourly||[]);
+        renderTrend(d.trend||[]);
+        renderTopSku(d.top_sku||[]);
+        renderRepurchase(d.repurchase_top||[]);
+        loadAI(date);
+      }
+
+      function renderKPIs(s){
+        const items = [
+          ["当日营业额", "¥"+fmt(s.当日销售额), arrow(s.当日_vs_近7天_pct), "对比近7天日均"],
+          ["当日订单数", fmt(s.当日订单数), "", "笔"],
+          ["客单价", "¥"+fmt(s.客单价), "", "元/单"],
+          ["同周几周环比", pct(s.同周几_周环比_pct), arrow(s.同周几_周环比_pct), "vs 上周同一天"],
+          ["近7天日均", "¥"+fmt(s.近7天日均), arrow(s.近7天_vs_前7天_趋势_pct), "近7天 vs 前7天"],
+          ["上周同周几", "¥"+fmt(s.上周同周几), "", "参考"],
+        ];
+        document.getElementById("kpis").innerHTML = items.map(it=>
+          `<div class="kpi"><h4>${it[0]}</h4><div class="v">${it[1]}</div><div class="d">${it[2]||"<span class='muted'>"+it[3]+"</span>"}</div></div>`
+        ).join("");
+      }
+
+      function renderGMV(rows,date){
+        const x=rows.map(r=>r.日期), y=rows.map(r=>r.销售额);
+        const colors=rows.map(r=> r.日期===date ? "#c0392b" : (r.是否周末? "#112A99":"#9aacd6"));
+        Plotly.newPlot("c-gmv",[
+          {x,y,type:"scatter",mode:"lines",line:{color:"#112A99",width:2},name:"营业额"},
+          {x,y,type:"scatter",mode:"markers",marker:{color:colors,size:7},showlegend:false}
+        ],{margin:{t:10,r:10,b:40,l:55},yaxis:{title:"元"},hovermode:"x"},{displayModeBar:false,responsive:true});
+      }
+      function renderCategory(rows){
+        const top=rows.slice(0,12);
+        Plotly.newPlot("c-cat",[{
+          x:top.map(r=>r.当日销售额), y:top.map(r=>r.商品类别), type:"bar", orientation:"h",
+          marker:{color:"#112A99"}, text:top.map(r=>(r.当日占比||0)+"%"), textposition:"auto"
+        }],{margin:{t:10,r:10,b:30,l:90},yaxis:{autorange:"reversed"},xaxis:{title:"当日营业额(元)"}},{displayModeBar:false,responsive:true});
+      }
+      function renderHourly(rows){
+        const x=rows.map(r=>r.小时+"时");
+        Plotly.newPlot("c-hour",[
+          {x,y:rows.map(r=>r.当日销售额),type:"bar",name:"今日",marker:{color:"#112A99"}},
+          {x,y:rows.map(r=>r.近7天均),type:"bar",name:"近7天均",marker:{color:"#c8d4f5"}}
+        ],{margin:{t:10,r:10,b:40,l:55},barmode:"group",yaxis:{title:"元"},legend:{orientation:"h"}},{displayModeBar:false,responsive:true});
+      }
+      function renderTrend(rows){
+        // rows: 日期,商品类别,销售额 → 取销售额前5品类，按日期画多线
+        const byCat={}; const dates=[...new Set(rows.map(r=>r.日期))].sort();
+        const catTotal={};
+        rows.forEach(r=>{ catTotal[r.商品类别]=(catTotal[r.商品类别]||0)+(r.销售额||0); (byCat[r.商品类别]=byCat[r.商品类别]||{})[r.日期]=r.销售额; });
+        const top5=Object.keys(catTotal).sort((a,b)=>catTotal[b]-catTotal[a]).slice(0,5);
+        const palette=["#112A99","#1e8e3e","#d9892f","#9b59b6","#16a0c0"];
+        const traces=top5.map((c,i)=>({x:dates,y:dates.map(d=>byCat[c][d]||0),type:"scatter",mode:"lines+markers",name:c,line:{color:palette[i]}}));
+        Plotly.newPlot("c-trend",traces,{margin:{t:10,r:10,b:40,l:55},yaxis:{title:"元"},legend:{orientation:"h"}},{displayModeBar:false,responsive:true});
+      }
+      function renderTopSku(rows){
+        document.getElementById("t-sku").innerHTML =
+          `<table><thead><tr><th>商品</th><th>品类</th><th>当日额</th><th>件数</th><th>vs7天均</th></tr></thead><tbody>`+
+          rows.map(r=>`<tr><td>${r.商品名称||""}</td><td>${r.商品类别||""}</td><td>¥${fmt(r.当日销售额)}</td><td>${fmt(r.当日件数)}</td><td>${arrow(r.相比7天均_pct)}</td></tr>`).join("")+
+          `</tbody></table>`;
+      }
+      function renderRepurchase(rows){
+        if(!rows.length){ document.getElementById("t-rep").innerHTML='<p class="muted">暂无复购数据（需先导入支付记录并重算 SKU 等级）。</p>'; return; }
+        document.getElementById("t-rep").innerHTML =
+          `<table><thead><tr><th>商品</th><th>品类</th><th>复购率</th><th>复购顾客</th></tr></thead><tbody>`+
+          rows.map(r=>`<tr><td>${r.商品名称||r.商品代码}</td><td>${r.商品类别||""}</td><td><b>${r.复购率}%</b></td><td>${fmt(r.复购顾客)}</td></tr>`).join("")+
+          `</tbody></table>`;
+      }
+
+      async function loadAI(date){
+        const st=document.getElementById("ai-status"), tx=document.getElementById("ai-text");
+        st.innerHTML='<span class="spin"></span> 正在分析…'; tx.textContent="";
+        try{
+          const fd=new FormData(); fd.append("report_date",date);
+          const res=await fetch("{{ url_for('daily_report_generate') }}",{method:"POST",body:fd});
+          const j=await res.json();
+          if(j.ok){ st.textContent="基于 "+date+" 及最近数据"; tx.textContent=j.report; }
+          else { st.textContent=""; tx.innerHTML='<span class="muted">'+(j.error||"AI 分析暂不可用")+'</span>'; }
+        }catch(e){ st.textContent=""; tx.innerHTML='<span class="muted">AI 分析请求失败</span>'; }
+      }
+
+      document.getElementById("report-date").addEventListener("change", e=>{ if(e.target.value) loadOverview(e.target.value); });
+      loadOverview(null);
+    </script>
+  </body>
+</html>

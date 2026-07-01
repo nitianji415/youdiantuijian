@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=2">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>建议订货量</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --bg: #f2f7ff;
+        --card: rgba(255,255,255,0.86);
+        --text: #1a1a18;
+        --muted: #6d6b67;
+        --border: #e7e4df;
+        --accent: #112A99;
+        --shadow: 0 18px 50px rgba(17, 16, 15, 0.08);
+        --radius: 18px;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: "Space Grotesk", "Noto Sans SC", sans-serif; color: var(--text); background: var(--bg); }
+      .shell { padding: 18px; }
+      body.is-embed .shell { padding: 0; }
+      .topbar {
+        display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+        margin-bottom: 12px; background: rgba(255,255,255,0.72); border: 1px solid var(--border);
+        border-radius: 22px; padding: 12px 16px; box-shadow: var(--shadow); backdrop-filter: blur(14px);
+      }
+      body.is-embed .topbar { display: none; }
+      .top-link, .btn-export {
+        display: inline-flex; align-items: center; justify-content: center; flex-direction: column; gap: 1px;
+        padding: 8px 12px; border-radius: 999px; text-decoration: none; color: #fff;
+        font-size: 12px; font-weight: 700; border: 1px solid rgba(17,42,153,0.5); background: #112A99;
+        box-shadow: 0 8px 18px rgba(17,42,153,0.22); transition: background 0.15s, box-shadow 0.15s, transform 0.12s, color 0.15s;
+      }
+      .top-link:hover, .btn-export:hover { background: #1b3dc4; transform: translateY(-1px); box-shadow: 0 10px 24px rgba(17,42,153,0.36); }
+      .top-link.is-current { background: #fff; color: #112A99; border-color: rgba(17,42,153,0.18); box-shadow: 0 2px 8px rgba(17,42,153,0.1); }
+      .top-link.is-current:hover { background: #f0f4ff; transform: none; }
+      .btn-export {
+        background: #217346;
+        border-color: rgba(33,115,70,0.75);
+        box-shadow: 0 8px 18px rgba(33,115,70,0.24);
+      }
+      .btn-export:hover {
+        background: #185c37;
+        box-shadow: 0 10px 24px rgba(33,115,70,0.34);
+      }
+      .step-kicker { font-size: 10px; line-height: 1; letter-spacing: 0.06em; opacity: 0.76; text-transform: uppercase; }
+      .card {
+        background: var(--card);
+        border: 1px solid rgba(255,255,255,0.6);
+        border-radius: var(--radius);
+        padding: 20px 22px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(16px);
+      }
+      body.is-embed .card { border-radius: 0; box-shadow: none; border: none; }
+      .hero { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom: 16px; }
+      .hero h2 { margin: 0 0 6px; }
+      .muted { color: var(--muted); font-size: 13px; }
+      .stats { display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+      .stat { background:#f5f9ff; border:1px solid #dce7f7; border-radius:14px; padding:12px 14px; }
+      .stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+      .stat .value { font-size: 22px; font-weight: 700; }
+      .msg { border-radius: 12px; padding: 12px 14px; }
+      .msg.error { background: #fff2f0; border: 1px solid #ffccc7; color: #a61d24; }
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th, td { padding: 10px 10px; text-align: left; vertical-align: top; }
+      thead th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-bottom: 2px solid var(--border); }
+      tbody tr { border-bottom: 1px dashed rgba(17,42,153,0.08); }
+      td.num { text-align: right; font-variant-numeric: tabular-nums; }
+      .badge { display:inline-flex; padding: 2px 8px; border-radius: 999px; background: rgba(17,42,153,0.1); color: var(--accent); font-size: 11px; font-weight: 700; }
+      .formula { min-width: 360px; line-height: 1.45; }
+      .formula-sub { margin-top: 6px; color: var(--muted); font-size: 12px; }
+      @media (max-width: 900px) {
+        .stats { grid-template-columns: 1fr; }
+        .formula { min-width: 280px; }
+      }
+    </style>
+  </head>
+  <body class="{% if embed %}is-embed{% endif %}">
+    <div class="shell">
+      <div class="topbar">
+        <a class="top-link" href="{{ url_for('index') }}"><span class="step-kicker">Step 1</span><span>门店预测</span></a>
+        <a class="top-link" href="#"><span class="step-kicker">Step 2</span><span>分品类预测</span></a>
+        <a class="top-link" href="{{ url_for('sku_predict_page') }}"><span class="step-kicker">Step 3</span><span>SKU 预测</span></a>
+        <a class="top-link is-current" href="#"><span class="step-kicker">Step 4</span><span>建议订货量</span></a>
+      </div>
+      <div class="card">
+        {% if recommendation_error %}
+          <div class="msg error">{{ recommendation_error }}</div>
+        {% elif recommendation %}
+          <div class="hero">
+            <div>
+              <h2>建议订货量</h2>
+              <div class="muted">订货单 #{{ recommendation.plan_id }} · 门店 {{ recommendation.store_id }} · 到货目标日 {{ recommendation.target_date }}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <a class="btn-export" href="{{ url_for('prediction.order_plan_recommendation_export', plan_id=recommendation.plan_id) }}"><span class="step-kicker">Excel</span><span>导出 Excel</span></a>
+              <div class="badge">{{ recommendation.status or "draft" }}</div>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <div class="label">SKU 数量</div>
+              <div class="value">{{ recommendation.summary.sku_count }}</div>
+            </div>
+            <div class="stat">
+              <div class="label">建议总件数</div>
+              <div class="value">{{ recommendation.summary.total_recommended_qty | round(0) | int }}</div>
+            </div>
+            <div class="stat">
+              <div class="label">按箱规商品数</div>
+              <div class="value">{{ recommendation.summary.case_rule_count }}</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>商品</th>
+                  <th>品类</th>
+                  <th class="num">提前下单</th>
+                  <th>下单日期</th>
+                  <th>模板</th>
+                  <th class="num">安全库存</th>
+                  <th class="num">当前库存</th>
+                  <th class="num">覆盖预测</th>
+                  <th class="num">建议订货量</th>
+                  <th>计算过程</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in recommendation.rows %}
+                  <tr>
+                    <td>
+                      <strong>{{ row.product_name }}</strong>
+                      <div class="muted">{{ row.product_code }}</div>
+                    </td>
+                    <td>{{ row.category_name }}</td>
+                    <td class="num">提前 {{ row.delivery_cycle_days }} 天</td>
+                    <td>{{ row.order_date }}</td>
+                    <td>{{ row.delivery_template_name or "默认周期" }}</td>
+                    <td class="num">{{ row.safety_stock | round(0) | int }}</td>
+                    <td class="num">{{ row.current_stock | round(0) | int }}</td>
+                    <td class="num">{{ row.coverage_qty | round(0) | int }}</td>
+                    <td class="num"><strong>{{ row.recommended_qty | round(0) | int }}</strong></td>
+                    <td class="formula">
+                      {{ row.explain_text }}
+                      <div class="formula-sub">
+                        {% for item in row.coverage_rows %}
+                          {{ item.predict_date }} 预测 {{ item.forecast_qty | round(0) | int }}{% if not loop.last %} / {% endif %}
+                        {% endfor %}
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <script>
+      function notifyParentHeight() {
+        if (!window.parent || window.parent === window) return;
+        var nextHeight = Math.max(
+          document.documentElement ? document.documentElement.scrollHeight : 0,
+          document.body ? document.body.scrollHeight : 0
+        );
+        window.parent.postMessage({ type: "embed-height", height: nextHeight }, "*");
+      }
+      window.addEventListener("load", notifyParentHeight);
+      window.addEventListener("resize", notifyParentHeight);
+      window.addEventListener("message", function (event) {
+        if (!event || !event.data || typeof event.data !== "object") return;
+        if (event.data.type === "workspace-visible") {
+          setTimeout(notifyParentHeight, 0);
+        }
+      });
+    </script>
+  </body>
+</html>

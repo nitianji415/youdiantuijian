@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=2">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>模型训练</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --bg: #eef4ff;
+        --card: #ffffff;
+        --muted: #5f6473;
+        --text: #16181f;
+        --accent: #112A99;
+        --accent-2: #1b3dc4;
+        --border: #dbe3f4;
+        --hairline: rgba(17,42,153,0.10);
+        --surface-1: #f4f8ff;
+        --surface-2: #eaf1ff;
+        --shadow: 0 16px 40px rgba(17,42,153,0.10);
+        --shadow-sm: 0 4px 14px rgba(17,42,153,0.08);
+        --radius: 18px;
+        --radius-sm: 12px;
+        --t: .18s cubic-bezier(.22,.61,.36,1);
+        --green: #1e8e3e;
+        --red: #c0392b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; font-family: "Space Grotesk","Noto Sans SC",sans-serif; color: var(--text);
+        background:
+          radial-gradient(1100px 520px at 12% -8%, rgba(17,42,153,0.10), transparent 60%),
+          radial-gradient(900px 480px at 100% 0%, rgba(27,61,196,0.08), transparent 55%),
+          var(--bg);
+        background-attachment: fixed;
+      }
+      .shell { max-width: 1300px; margin: 0 auto; padding: 24px 24px 40px; }
+      .topbar {
+        display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+        background: rgba(255,255,255,0.72); border-radius: 22px; padding: 12px 18px;
+        box-shadow: var(--shadow); border: 1px solid var(--border);
+        backdrop-filter: blur(14px); position: sticky; top: 14px; z-index: 100;
+      }
+      .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; color: var(--text); }
+      .brand-logo { height: 40px; width: auto; display: block; }
+      .topbar-links { margin-left: auto; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+      .top-user { color: var(--muted); font-size: 13px; margin-right: 2px; }
+      .top-link {
+        display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 999px;
+        text-decoration: none; color: #fff; font-size: 12px; font-weight: 700;
+        border: 1px solid rgba(17,42,153,0.5); background: #112A99;
+        box-shadow: 0 6px 16px rgba(17,42,153,0.2);
+        transition: background var(--t), transform var(--t);
+      }
+      .top-link:hover { background: var(--accent-2); transform: translateY(-1px); }
+      .top-link.is-current { background: #fff; color: #112A99; border-color: rgba(17,42,153,0.18); box-shadow: 0 2px 8px rgba(17,42,153,0.1); }
+      .top-link.is-current:hover { background: var(--surface-1); transform: none; }
+
+      .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 20px; }
+      @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+      .card {
+        background: #ffffff; border: 1px solid var(--border);
+        border-radius: var(--radius); padding: 26px 28px;
+        box-shadow: 0 1px 0 rgba(17,42,153,0.04), var(--shadow);
+        position: relative; overflow: hidden;
+      }
+      .card::after { content:""; position:absolute; left:0; right:0; top:0; height:3px;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2)); opacity:.9; }
+      .card > * { position: relative; z-index: 1; }
+      .card-title {
+        margin: 4px 0 4px; font-size: 21px; font-weight: 800; letter-spacing: -0.01em;
+        display: flex; align-items: center; gap: 10px;
+      }
+      .card-title::before {
+        content:""; width: 5px; height: 20px; border-radius: 3px; flex-shrink: 0;
+        background: linear-gradient(180deg, var(--accent), var(--accent-2));
+      }
+      .muted { color: var(--muted); font-size: 13px; }
+
+      label { display: block; margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
+      input[type=number], input[type=date], input[type=password], select {
+        width: 100%; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border);
+        background: var(--surface-1); font-family: inherit; font-size: 14px;
+        transition: border-color var(--t), box-shadow var(--t);
+      }
+      input:focus, select:focus { outline: none; border-color: rgba(17,42,153,0.5); box-shadow: 0 0 0 3px rgba(17,42,153,0.09); }
+      .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+      .row4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+      @media (max-width: 600px) { .row3,.row4 { grid-template-columns: 1fr 1fr; } }
+
+      .section { margin-top: 16px; }
+      .section-head {
+        font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 8px;
+        padding-bottom: 6px; border-bottom: 1px solid rgba(17,42,153,0.12);
+        display: flex; align-items: center; gap: 6px;
+      }
+      .section-head .dot-sm { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+      .ratio-help { font-size: 11px; color: var(--muted); margin-bottom: 8px; line-height: 1.5; }
+      .inline-alert {
+        margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+        border: 1px solid rgba(192,57,43,0.18); background: rgba(192,57,43,0.06);
+        color: var(--red); font-size: 13px;
+      }
+
+      button.cta {
+        margin-top: 16px; width: 100%; padding: 12px; border-radius: 12px; border: none;
+        background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;
+        transition: background var(--t), transform var(--t), box-shadow var(--t);
+        box-shadow: 0 8px 20px rgba(17,42,153,0.28);
+      }
+      button.cta:hover { background: var(--accent-2); transform: translateY(-1px); box-shadow: 0 10px 28px rgba(17,42,153,0.36); }
+      button.cta:active { transform: none; }
+      button.cta:disabled { background: #aaa; box-shadow: none; cursor: not-allowed; transform: none; }
+
+      /* Monitor */
+      .status-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+      .dot { width: 10px; height: 10px; border-radius: 50%; background: #aaa; flex-shrink: 0; }
+      .dot.running { background: var(--accent); animation: pulse 1.4s ease infinite; }
+      .dot.done { background: var(--green); }
+      .dot.error { background: var(--red); }
+      @keyframes pulse { 0%{transform:scale(.9);opacity:.6} 50%{transform:scale(1.2);opacity:1} 100%{transform:scale(.9);opacity:.6} }
+      #status-text { font-weight: 600; font-size: 15px; }
+
+      .phase-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 12px 0; }
+      .phase-card {
+        background: var(--surface-1); border-radius: 12px; padding: 10px 12px;
+        border: 1px solid var(--border); font-size: 13px;
+      }
+      .phase-card .ph-name { font-weight: 600; margin-bottom: 4px; }
+      .phase-card .ph-status { font-size: 12px; color: var(--muted); }
+      .phase-card.ph-done { border-color: rgba(30,142,62,0.3); background: rgba(30,142,62,0.06); }
+      .phase-card.ph-running { border-color: rgba(17,42,153,0.3); background: rgba(17,42,153,0.06); }
+      .phase-card.ph-error { border-color: rgba(192,57,43,0.3); background: rgba(192,57,43,0.06); }
+
+      .log-wrap {
+        background: var(--surface-1); border-radius: 12px; border: 1px solid var(--border);
+        max-height: 340px; overflow-y: auto; margin-top: 10px;
+        font-size: 12px; font-family: "Space Grotesk", monospace;
+      }
+      .log-item { padding: 5px 10px; border-bottom: 1px dashed rgba(17,42,153,0.08); line-height: 1.5; }
+      .log-item:last-child { border-bottom: none; }
+      .log-item.log-error { color: var(--red); }
+      .log-item.log-done { color: var(--green); }
+      .log-empty { padding: 14px 10px; color: var(--muted); text-align: center; }
+
+      #error-box { margin-top: 8px; color: var(--red); font-size: 13px; display: none; }
+
+      .meta-stats { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; margin-top: 14px; }
+      .stat { background: var(--surface-1); border-radius: var(--radius-sm); padding: 14px 16px; border: 1px solid var(--border); }
+      .stat h3 { margin: 0 0 6px; font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+      .stat p { margin: 0; font-size: 23px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="topbar">
+        <div>
+          <a class="brand" href="{{ url_for('index') }}">
+            <img class="brand-logo" src="{{ url_for('static', filename='logo2.png') }}" alt="logo">
+          </a>
+        </div>
+        <div class="topbar-links">
+          {% if current_user %}<span class="top-user">当前用户：{{ current_user }}</span>{% endif %}
+          <a class="top-link" href="{{ url_for('index') }}">首页</a>
+          {% if current_is_admin %}<a class="top-link" href="{{ url_for('admin_users_page') }}">系统配置</a>{% endif %}
+          <a class="top-link" href="{{ url_for('sku_predict_page') }}">SKU 预测</a>
+          <a class="top-link" href="{{ url_for('daily_report_page') }}">AI 店长</a>
+          <a class="top-link" href="{{ url_for('annotations_page') }}">异常记录</a>
+          <a class="top-link is-current" href="{{ url_for('train_status') }}">模型训练</a>
+          {% if current_is_admin %}<a class="top-link" href="{{ url_for('admin.admin_scoring_page') }}">产品评分</a>{% endif %}
+          <a class="top-link" href="{{ url_for('logout') }}">退出登录</a>
+        </div>
+      </div>
+
+      <div class="layout">
+
+        <!-- ── 左列：训练配置表单 ── -->
+        <div class="card">
+          <h2 class="card-title">训练配置</h2>
+          <p class="muted">配置后点击"启动训练"，训练在后台运行，右侧实时显示进度。</p>
+          {% if train_error_msg %}
+            <div class="inline-alert">{{ train_error_msg }}</div>
+          {% endif %}
+
+          <form method="post" action="{{ url_for('train') }}" id="train-form">
+
+            <!-- 基础配置 -->
+            <div class="section">
+              <div class="section-head"><span class="dot-sm"></span>基础配置</div>
+              <div class="row2">
+                <div>
+                  <label>训练范围</label>
+                  <select name="train_target">
+                    <option value="store">门店 + 品类 + SKU（全量）</option>
+                  </select>
+                </div>
+                <div>
+                  <label>数据开始日期（留空 = 从最早数据开始）</label>
+                  <input
+                    type="date"
+                    name="train_start_date"
+                    value="{{ split_config.start_date or '' }}"
+                    min="{{ date_bounds.min_date or '' }}"
+                    max="{{ date_bounds.max_date or '' }}">
+                </div>
+              </div>
+              <div class="row2">
+                <div>
+                  <label>数据截止日期（留空 = 全部数据）</label>
+                  <input
+                    type="date"
+                    name="train_cutoff_date"
+                    value="{{ split_config.cutoff_date or '' }}"
+                    min="{{ date_bounds.min_date or '' }}"
+                    max="{{ date_bounds.max_date or '' }}">
+                </div>
+                <div>
+                  <label>可选日期范围</label>
+                  <div class="ratio-help">
+                    最小日期：{{ date_bounds.min_date or '暂无数据' }}<br>
+                    最大日期：{{ date_bounds.max_date or '暂无数据' }}
+                  </div>
+                </div>
+              </div>
+              <div class="row2">
+                <div>
+                  <label>门店训练引擎</label>
+                  <select name="store_engine">
+                    <option value="prophet" {% if (split_config.store_engine | default('prophet')) == 'prophet' %}selected{% endif %}>Prophet</option>
+                    <option value="catboost" {% if (split_config.store_engine | default('prophet')) == 'catboost' %}selected{% endif %}>CatBoost</option>
+                  </select>
+                </div>
+                <div>
+                  <label>品类训练引擎</label>
+                  <select name="category_engine">
+                    <option value="prophet" {% if (split_config.category_engine | default('prophet')) == 'prophet' %}selected{% endif %}>Prophet</option>
+                    <option value="catboost" {% if (split_config.category_engine | default('prophet')) == 'catboost' %}selected{% endif %}>CatBoost</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row2">
+                <div>
+                  <label>门店预测使用引擎</label>
+                  <select name="store_prediction_engine">
+                    <option value="prophet" {% if store_prediction_engine == 'prophet' %}selected{% endif %}>Prophet</option>
+                    <option value="catboost" {% if store_prediction_engine == 'catboost' %}selected{% endif %}>CatBoost</option>
+                  </select>
+                </div>
+                <div>
+                  <label>品类预测使用引擎</label>
+                  <select name="category_prediction_engine">
+                    <option value="prophet" {% if category_prediction_engine == 'prophet' %}selected{% endif %}>Prophet</option>
+                    <option value="catboost" {% if category_prediction_engine == 'catboost' %}selected{% endif %}>CatBoost</option>
+                  </select>
+                </div>
+              </div>
+              <p class="ratio-help">训练引擎决定本次训练跑哪套模型；预测使用引擎会保存为当前线上默认选择。</p>
+            </div>
+
+            <!-- 训练/测试比例 -->
+            <div class="section">
+              <div class="section-head"><span class="dot-sm"></span>训练集比例</div>
+              <p class="ratio-help">只影响模型切分与评估指标，不影响预测图中的历史回测区间。</p>
+              <div class="row3">
+                <div>
+                  <label>门店模型（%）</label>
+                  <input type="number" name="store_train_ratio" min="50" max="95" step="1"
+                    value="{{ meta.store_train_ratio_pct | default(85) }}">
+                </div>
+                <div>
+                  <label>品类模型（%）</label>
+                  <input type="number" name="category_train_ratio" min="50" max="95" step="1"
+                    value="{{ meta.category_train_ratio_pct | default(85) }}">
+                </div>
+                <div>
+                  <label>SKU 模型（%）</label>
+                  <input type="number" name="sku_train_ratio" min="50" max="95" step="1"
+                    value="{{ meta.sku_train_ratio_pct | default(85) }}">
+                </div>
+              </div>
+            </div>
+
+            <!-- 门店模型参数 -->
+            <div class="section">
+              <div class="section-head"><span class="dot-sm"></span>门店模型（Prophet 参数）</div>
+              <div class="row4">
+                <div>
+                  <label>趋势变点强度</label>
+                  <input type="number" name="store_changepoint_prior_scale" min="0.001" max="1" step="0.001"
+                    value="{{ store_cfg.changepoint_prior_scale }}">
+                </div>
+                <div>
+                  <label>季节性强度</label>
+                  <input type="number" name="store_seasonality_prior_scale" min="0.1" max="50" step="0.1"
+                    value="{{ store_cfg.seasonality_prior_scale }}">
+                </div>
+                <div>
+                  <label>节假日强度</label>
+                  <input type="number" name="store_holidays_prior_scale" min="0.1" max="50" step="0.1"
+                    value="{{ store_cfg.holidays_prior_scale }}">
+                </div>
+                <div>
+                  <label>季节性模式</label>
+                  <select name="store_seasonality_mode">
+                    <option value="additive" {% if store_cfg.seasonality_mode == "additive" %}selected{% endif %}>additive</option>
+                    <option value="multiplicative" {% if store_cfg.seasonality_mode == "multiplicative" %}selected{% endif %}>multiplicative</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row2">
+                <div>
+                  <label>年度季节性</label>
+                  <select name="store_yearly_seasonality">
+                    <option value="auto" {% if (store_cfg.yearly_seasonality|string) == "auto" %}selected{% endif %}>自动</option>
+                    <option value="true" {% if (store_cfg.yearly_seasonality|string) == "true" %}selected{% endif %}>开启</option>
+                    <option value="false" {% if (store_cfg.yearly_seasonality|string) == "false" %}selected{% endif %}>关闭</option>
+                  </select>
+                </div>
+                <div>
+                  <label>周季节性</label>
+                  <select name="store_weekly_seasonality">
+                    <option value="true" {% if (store_cfg.weekly_seasonality|string) == "true" %}selected{% endif %}>开启</option>
+                    <option value="false" {% if (store_cfg.weekly_seasonality|string) == "false" %}selected{% endif %}>关闭</option>
+                  </select>
+                </div>
+              </div>
+              <p class="ratio-help">仅在门店训练引擎选择 Prophet 时生效。CatBoost 会使用系统默认树模型参数。</p>
+            </div>
+
+            <!-- 品类模型参数 -->
+            <div class="section">
+              <div class="section-head"><span class="dot-sm"></span>品类模型（Prophet 参数）</div>
+              <div class="row4">
+                <div>
+                  <label>趋势变点强度</label>
+                  <input type="number" name="category_changepoint_prior_scale" min="0.001" max="1" step="0.001"
+                    value="{{ category_cfg.changepoint_prior_scale }}">
+                </div>
+                <div>
+                  <label>季节性强度</label>
+                  <input type="number" name="category_seasonality_prior_scale" min="0.1" max="50" step="0.1"
+                    value="{{ category_cfg.seasonality_prior_scale }}">
+                </div>
+                <div>
+                  <label>节假日强度</label>
+                  <input type="number" name="category_holidays_prior_scale" min="0.1" max="50" step="0.1"
+                    value="{{ category_cfg.holidays_prior_scale }}">
+                </div>
+                <div>
+                  <label>季节性模式</label>
+                  <select name="category_seasonality_mode">
+                    <option value="additive" {% if category_cfg.seasonality_mode == "additive" %}selected{% endif %}>additive</option>
+                    <option value="multiplicative" {% if category_cfg.seasonality_mode == "multiplicative" %}selected{% endif %}>multiplicative</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row2">
+                <div>
+                  <label>年度季节性</label>
+                  <select name="category_yearly_seasonality">
+                    <option value="auto" {% if (category_cfg.yearly_seasonality|string) == "auto" %}selected{% endif %}>自动</option>
+                    <option value="true" {% if (category_cfg.yearly_seasonality|string) == "true" %}selected{% endif %}>开启</option>
+                    <option value="false" {% if (category_cfg.yearly_seasonality|string) == "false" %}selected{% endif %}>关闭</option>
+                  </select>
+                </div>
+                <div>
+                  <label>周季节性</label>
+                  <select name="category_weekly_seasonality">
+                    <option value="true" {% if (category_cfg.weekly_seasonality|string) == "true" %}selected{% endif %}>开启</option>
+                    <option value="false" {% if (category_cfg.weekly_seasonality|string) == "false" %}selected{% endif %}>关闭</option>
+                  </select>
+                </div>
+              </div>
+              <p class="ratio-help">仅在品类训练引擎选择 Prophet 时生效。CatBoost 会使用系统默认树模型参数。</p>
+            </div>
+
+            <!-- SKU 模型参数 -->
+            <div class="section">
+              <div class="section-head"><span class="dot-sm"></span>SKU 模型（DirRec T+1/T+2/T+3/T+4/T+5）</div>
+              <div class="row4">
+                <div>
+                  <label>迭代轮数</label>
+                  <input type="number" name="sku_iterations" min="100" max="5000" step="50"
+                    value="{{ sku_cfg.iterations }}">
+                </div>
+                <div>
+                  <label>学习率</label>
+                  <input type="number" name="sku_learning_rate" min="0.005" max="0.5" step="0.005"
+                    value="{{ sku_cfg.learning_rate }}">
+                </div>
+                <div>
+                  <label>树深度</label>
+                  <input type="number" name="sku_depth" min="3" max="12" step="1"
+                    value="{{ sku_cfg.depth }}">
+                </div>
+                <div>
+                  <label>L2 正则</label>
+                  <input type="number" name="sku_l2" min="0.5" max="50" step="0.5"
+                    value="{{ sku_cfg.l2_leaf_reg }}">
+                </div>
+              </div>
+            </div>
+
+            <!-- 管理员密码 -->
+            <div class="section">
+              <div class="section-head"><span class="dot-sm"></span>授权</div>
+              <label>管理员密码</label>
+              <input type="password" name="admin_password" placeholder="输入密码" required>
+              <div id="pwd-error" style="margin-top:6px;color:var(--red);font-size:12px;display:none;">管理员密码错误，请重新输入。</div>
+            </div>
+
+            <button class="cta" type="submit" id="train-btn">启动训练</button>
+            <button class="cta" type="submit" formaction="{{ url_for('sku_levels_recompute') }}" id="sku-level-btn" style="margin-top:10px;background:#1f7a4d;box-shadow:0 8px 20px rgba(31,122,77,0.24);">重新计算 SKU 等级</button>
+          </form>
+        </div>
+
+        <!-- ── 右列：实时监控 ── -->
+        <div class="card">
+          <h2 class="card-title">训练监控</h2>
+          <p class="muted">每 3 秒自动刷新，无需手动刷新页面。</p>
+
+          <div class="status-bar" style="margin-top:14px;">
+            <div class="dot" id="status-dot"></div>
+            <div id="status-text">加载中...</div>
+          </div>
+
+          <div class="phase-grid">
+            <div class="phase-card" id="phase-store">
+              <div class="ph-name">门店模型</div>
+              <div class="ph-status" id="ph-store-status">—</div>
+            </div>
+            <div class="phase-card" id="phase-category">
+              <div class="ph-name">品类模型</div>
+              <div class="ph-status" id="ph-category-status">—</div>
+            </div>
+            <div class="phase-card" id="phase-sku">
+              <div class="ph-name">SKU 模型</div>
+              <div class="ph-status" id="ph-sku-status">—</div>
+            </div>
+          </div>
+
+          <div id="error-box"></div>
+
+          <div class="log-wrap" id="log-wrap">
+            <div class="log-empty" id="log-empty">暂无日志</div>
+          </div>
+
+          <!-- 上次训练指标 -->
+          {% if meta and meta.metrics %}
+          <div style="margin-top:18px;">
+            <div class="section-head"><span class="dot-sm"></span>上次门店模型指标</div>
+            <div class="meta-stats">
+              <div class="stat"><h3>模型引擎</h3><p>{{ meta.engine | default(meta.model_type) | default('--') }}</p></div>
+              <div class="stat"><h3>训练时间</h3><p>{{ meta.trained_at }}</p></div>
+              <div class="stat"><h3>MAE / RMSE</h3><p>{{ meta.metrics.mae | round(2) }} / {{ meta.metrics.rmse | round(2) }}</p></div>
+              <div class="stat"><h3>R²</h3><p>{{ meta.metrics.r2 | round(4) }}</p></div>
+              <div class="stat"><h3>WMAPE</h3><p>{{ ((meta.metrics.wmape | default(0)) * 100) | round(2) }}%</p></div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+      </div>
+    </div>
+
+    <script>
+      // ── 检查 URL 参数是否有密码错误 ──
+      const params = new URLSearchParams(location.search);
+      if (params.get("train_error") === "1") {
+        document.getElementById("pwd-error").style.display = "block";
+      }
+
+      // ── 提交时禁用按钮 ──
+      document.getElementById("train-form").addEventListener("submit", () => {
+        document.getElementById("train-btn").disabled = true;
+        document.getElementById("sku-level-btn").disabled = true;
+      });
+
+      // ── 监控轮询 ──
+      const PHASE_LABELS = { store_model: "门店", category_model: "品类", sku_model: "SKU" };
+      const PHASE_STATUS_MAP = { pending: "等待中", running: "训练中...", done: "完成", error: "失败" };
+
+      function phaseClass(s) {
+        if (s === "done") return "ph-done";
+        if (s === "running") return "ph-running";
+        if (s === "error") return "ph-error";
+        return "";
+      }
+
+      function updatePhase(id, labelId, data) {
+        const s = (data || {}).status || "pending";
+        const card = document.getElementById(id);
+        card.className = "phase-card " + phaseClass(s);
+        document.getElementById(labelId).textContent = PHASE_STATUS_MAP[s] || s;
+      }
+
+      async function poll() {
+        try {
+          const res = await fetch("{{ url_for('train_status_json') }}");
+          const data = await res.json();
+
+          const dot = document.getElementById("status-dot");
+          const statusText = document.getElementById("status-text");
+          const errorBox = document.getElementById("error-box");
+
+          dot.className = "dot " + (data.status || "");
+          if (data.status === "running") {
+            const phase = PHASE_LABELS[data.phase] || "";
+            statusText.textContent = phase ? `训练中：${phase}模型...` : "训练中，请稍候...";
+            errorBox.style.display = "none";
+            document.getElementById("train-btn").disabled = true;
+          } else if (data.status === "done") {
+            statusText.textContent = "训练完成";
+            errorBox.style.display = "none";
+            document.getElementById("train-btn").disabled = false;
+            document.getElementById("train-btn").textContent = "启动训练";
+          } else if (data.status === "error") {
+            statusText.textContent = "训练失败，请查看日志";
+            errorBox.textContent = `错误：${data.error || "未知错误"}`;
+            errorBox.style.display = "block";
+            errorBox.style.color = "var(--red)";
+            document.getElementById("train-btn").disabled = false;
+            document.getElementById("train-btn").textContent = "启动训练";
+          } else {
+            statusText.textContent = "暂无训练任务";
+            errorBox.style.display = "none";
+            document.getElementById("train-btn").disabled = false;
+            document.getElementById("train-btn").textContent = "启动训练";
+          }
+
+          updatePhase("phase-store",    "ph-store-status",    data.store_model);
+          updatePhase("phase-category", "ph-category-status", data.category_model);
+          updatePhase("phase-sku",      "ph-sku-status",      data.sku_model);
+
+          const logWrap = document.getElementById("log-wrap");
+          const logEmpty = document.getElementById("log-empty");
+          if (Array.isArray(data.logs) && data.logs.length > 0) {
+            if (logEmpty) logEmpty.remove();
+            const wasAtBottom = logWrap.scrollHeight - logWrap.scrollTop <= logWrap.clientHeight + 40;
+            logWrap.innerHTML = data.logs.map(item => {
+              const msg = String(item.message || "");
+              const cls = msg.includes("失败") || msg.includes("错误") ? " log-error"
+                        : msg.includes("完成") || msg.includes("done") ? " log-done" : "";
+              return `<div class="log-item${cls}">${msg}</div>`;
+            }).join("");
+            if (wasAtBottom) logWrap.scrollTop = logWrap.scrollHeight;
+          }
+        } catch (e) {
+          // network error, ignore
+        }
+      }
+
+      poll();
+      setInterval(poll, 3000);
+    </script>
+  </body>
+</html>
